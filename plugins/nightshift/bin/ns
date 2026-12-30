@@ -177,14 +177,14 @@ ns_version() {
 }
 
 # ── ops home ────────────────────────────────────────────────────────────────
-# Deliberately no default. The ops home is NAMED (`agentic-nightshift`, docs/v3
+# Deliberately no default. The ops home is NAMED (`agentic-nightshift`, docs/internal/v3
 # README.md open question 1) but its parent directory is the operator's own, and
 # it deliberately lives outside every repo — so there is no absolute path to
 # guess. Guessing one would not fail, it would silently create a second, empty
 # ops home and quietly maintain two of everything.
 resolve_ops() {
   [ -n "$OPS_HOME" ] || OPS_HOME=${NIGHTSHIFT_OPS:-}
-  [ -n "$OPS_HOME" ] || die "no ops home — set NIGHTSHIFT_OPS or pass --ops <dir> (see runbook.md)"
+  [ -n "$OPS_HOME" ] || die "no ops home — set NIGHTSHIFT_OPS or pass --ops <dir> (setup: $ENGINE/templates/ops/runbook.md)"
   [ -d "$OPS_HOME" ] || die "ops home is not a directory: $OPS_HOME"
   # ABSOLUTE, always. A run `cd`s to the repo root partway through, so a relative
   # --ops (or NIGHTSHIFT_OPS) would silently start resolving against the repo
@@ -192,7 +192,7 @@ resolve_ops() {
   # dashboard is never regenerated — every symptom pointing somewhere else.
   OPS_HOME=$(cd -- "$OPS_HOME" && pwd)
   OPS_CONFIG="$OPS_HOME/config.yml"
-  [ -f "$OPS_CONFIG" ] || die "no config.yml in $OPS_HOME (see a7-ops-launcher.md, section config.yml)"
+  [ -f "$OPS_CONFIG" ] || die "no config.yml in $OPS_HOME (format: $ENGINE/schemas/ops-config.yml)"
   mkdir -p "$OPS_HOME/logs" "$OPS_HOME/evidence" "$OPS_HOME/digests"
   # Resolve the dashboard filename HERE, not per-target: the finalizer has to
   # regenerate the living document even on a refusal that never resolved a

@@ -24,7 +24,7 @@
 // prune unit is $OPS/evidence/<repo>/, and a repo whose metrics cannot be read
 // is skipped entirely rather than treated as "references nothing".
 //
-// KNOWN GAP, DELIBERATELY LEFT FOR A8 (see docs/v3/a7-ops-launcher.md): this
+// KNOWN GAP, DELIBERATELY LEFT FOR A8 (see docs/internal/v3/a7-ops-launcher.md): this
 // module relocates the BYTES, not the POINTER. `finding.evidence` still holds
 // the run-dir path bin/record wrote, so the dashboard resolves it against $OPS,
 // misses, and renders the "evidence no longer on disk" state. Closing that needs

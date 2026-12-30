@@ -174,12 +174,12 @@ jobs:
           set -euo pipefail
           ROOT=plugins/nightshift
           echo "Checking for residual 'Assurance Engine' / 'assurance-engine' strings under plugin..."
-          # Exclude docs/future-pm-lane.md (historical reference) and this script itself
+          # Exclude docs/internal/future-pm-lane.md (historical reference) and this script itself
           if hits="$(grep -rIn --include='*.md' --include='*.yml' --include='*.yaml' --include='*.json' \
                         -e 'Assurance Engine' -e 'assurance-engine' \
                         "$ROOT" \
                         --exclude-dir='.git' \
-                        | grep -v 'docs/future-pm-lane' 2>/dev/null)"; then
+                        | grep -v 'docs/internal/future-pm-lane' 2>/dev/null)"; then
             echo "::error::Residual 'Assurance Engine' references found:"
             echo "$hits"
             exit 1

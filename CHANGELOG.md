@@ -57,6 +57,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **loops docs:** the README is now a short introduction with a runnable demo. The full references moved to
   `plugins/loops/docs/env-check.md`, `zone.md` and `loop-metrics.md`, and the original plan to
   `plugins/loops/docs/internal/`. No behaviour change.
+- **nightshift 3.0.2: a README you can read in two minutes.** It now covers what nightshift does, a first run and
+  its limits, with a dashboard screenshot. The detail moved to `plugins/nightshift/docs/reference.md`, and the
+  planning docs moved to `plugins/nightshift/docs/internal/`, marked historical. The docs no longer say the engine
+  reads `pack_format`; it does not yet. Setup errors from `ns` now point at files that ship with the plugin.
 
 ### Removed
 

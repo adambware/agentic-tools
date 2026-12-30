@@ -245,7 +245,7 @@ export function readOpsConfig(
     return {
       ok: false,
       reason:
-        `ops config not found: ${configPath} — create it (see a7-ops-launcher.md §config.yml) ` +
+        `ops config not found: ${configPath} — create it (format: schemas/ops-config.yml in the nightshift plugin) ` +
         `or point --config / $NIGHTSHIFT_OPS at the ops home that holds it`,
     };
   }
