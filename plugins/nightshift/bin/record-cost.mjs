@@ -7620,6 +7620,8 @@ function validateCostRecord(x) {
   if (x.status === "error") reqStr(x, "terminal_reason", errors, "cost-record");
   if (x.status === "ok" && x.terminal_reason !== void 0)
     errors.push("cost-record: terminal_reason only allowed when status=error");
+  if (x.models !== void 0 && !(Array.isArray(x.models) && x.models.length > 0 && x.models.every((m) => typeof m === "string" && m !== "")))
+    errors.push("cost-record: models must be a non-empty array of strings when present");
   return finish(errors);
 }
 function validateSurface(x) {
@@ -7671,6 +7673,11 @@ function envelopeUsd(e) {
   }
   return Math.max(reported, summed);
 }
+function envelopeModels(e) {
+  const mu = e.modelUsage;
+  if (typeof mu !== "object" || mu === null || Array.isArray(mu)) return [];
+  return Object.keys(mu).filter((m) => m.trim() !== "").sort();
+}
 function buildCostRecord(envelope, meta) {
   if (typeof envelope !== "object" || envelope === null || Array.isArray(envelope)) {
     throw new Error("envelope: not an object");
@@ -7696,6 +7703,8 @@ function buildCostRecord(envelope, meta) {
     source: "cli-json",
     status: e.is_error === false ? "ok" : "error"
   };
+  const models = envelopeModels(e);
+  if (models.length > 0) record.models = models;
   if (record.status === "error") {
     record.terminal_reason = typeof e.terminal_reason === "string" && e.terminal_reason.length > 0 ? e.terminal_reason : "unknown";
   }

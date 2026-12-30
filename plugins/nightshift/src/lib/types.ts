@@ -158,6 +158,7 @@ export interface CostRecord {
   source: CostSource;
   status: CostStatus;
   terminal_reason?: string; // present iff status === "error"
+  models?: string[]; // resolved model ids the envelope reported; older and manual rows omit it
 }
 
 // schemas/daily-metrics.yml — one rollup per (date, lane).

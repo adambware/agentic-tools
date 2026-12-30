@@ -32,6 +32,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   directory that holds several runs' `candidates.tier2.json`, or one beside logged
   findings, exits 2 rather than counting failed runs and pre-dedupe candidates.
 
+- **nightshift 3.0.3: tooling to publish planted-bug eval scores.** `scripts/eval-setup.sh` lays out fresh runs and
+  `scripts/eval-results.mjs` turns finished ones into rows for `examples/novudesk/eval/RESULTS.md`, failed runs included.
+  No scores are published yet. Cost rows now record which models a run used.
+
 ### Changed
 
 - **test-review 2.0.0** replaces `pr-test-reviewer` and `test-plan-explorer`. Existing installs move over through the
@@ -73,6 +77,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   reviewed; diffs too large for a command line now reach the reviewers; runs no longer overwrite each other;
   reviewers stop when the hook is cancelled; plan text is no longer written to a debug log.
 - **plan-critique 1.0.6:** the hook command is quoted, so it works when the plugin path contains a space.
+- **nightshift 3.0.3: `ns run` works on current Claude Code again.** It told the session to wait with the `TaskOutput`
+  tool, removed in Claude Code 2.1.277, and pointed the Workflow tool at a script outside the repo, refused since 2.1.251.
+  `ns` now copies the script into the run's scratch folder and raises the 10-minute limit `claude -p` puts on background
+  work to 3 hours (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` overrides it).
 - **nightshift 3.0.1: a refuter can no longer change what gets logged.** A critical finding that the first refuter handed back as medium skipped the second check and was logged as medium. The engine now logs the finding as the reviewer proposed it, and takes only a lower `confidence` or `needs_human_verification` turned on from a refuter. A returned finding that matches nothing proposed stops the run with exit 2.
 - **nightshift 3.0.1: a finding whose `evidence` is not text no longer breaks the dashboard.** Validation now rejects it, and the dashboard and `bin/retain` skip one that is already stored.
 - **nightshift 3.0.1: two runs can no longer both take over the same stale lock.** A process clearing a dead run's lock could delete the marker another process was using to do the same, so both could go ahead. This is also what made `lock.stress.test.ts` fail at random.

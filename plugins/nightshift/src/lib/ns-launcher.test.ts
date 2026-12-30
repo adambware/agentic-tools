@@ -92,6 +92,7 @@ function writeClaudeStub(path: string): void {
       "    NIGHTSHIFT_RUN_ID: process.env.NIGHTSHIFT_RUN_ID,",
       "    NIGHTSHIFT_LANE_RUN: process.env.NIGHTSHIFT_LANE_RUN,",
       "    NIGHTSHIFT_TODAY: process.env.NIGHTSHIFT_TODAY,",
+      "    CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: process.env.CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS,",
       "  },",
       "  // Whatever this session was handed on stdin. A headless `claude -p` READS",
       "  // piped stdin, so if the launcher's own work list is on it, the first",
@@ -588,7 +589,7 @@ describe("launcher obligations", () => {
     runNs(fx, ["run", "novudesk", "security", "--no-open"]);
     const argv = claudeCalls(fx)[0]!.argv;
     expect(argv[argv.indexOf("--allowedTools") + 1]).toBe(
-      "Workflow,TaskOutput,Read,Glob,Grep,Bash,Write,Agent",
+      "Workflow,Read,Glob,Grep,Bash,Write,Agent",
     );
   });
 });
@@ -648,13 +649,13 @@ describe("T11: the args handed to the workflow are chunked by the config cap", (
     }
   });
 
-  it("the prompt points the session at THIS run's args.json and the engine's workflow", () => {
+  it("the prompt points the session at THIS run's args.json and its copy of the workflow", () => {
     const fx = setup();
     runNs(fx, ["run", "novudesk", "security", "--no-open"], { NS_STUB_MODE: "fail" });
     const runId = runDirs(fx)[0]!;
     const prompt = claudeCalls(fx)[0]!.argv.join(" ");
     expect(prompt).toContain(join(fx.runRoot, runId, "args.json"));
-    expect(prompt).toContain(join(PLUGIN_ROOT, "nightshift.workflow.js"));
+    expect(prompt).toContain(join(fx.runRoot, runId, "nightshift.workflow.js"));
   });
 });
 
@@ -980,29 +981,42 @@ describe("regression: the documented symlink install left `ns` unable to find it
   });
 });
 
-describe("regression: the session must BLOCK on the workflow, which dies with it", () => {
-  // The Workflow tool returns a task id immediately; the workflow itself runs in
-  // the background and is killed when the session ends. The second real run
-  // answered as soon as it had the id ("The workflow is running in the
-  // background (task ...). I'll report its status when it returns."), `claude -p`
-  // exited 0, and a review that had already completed a surface and gated Tier-2
-  // was cut off mid-flight. The launcher cannot make the model wait, but it can
-  // grant the blocking call and make waiting the stated task.
-  it("grants TaskOutput — without it the session has no way to block", () => {
+describe("regression: the session must stay open for the workflow, which dies with it", () => {
+  // The Workflow tool returns a task id immediately; the workflow runs in the
+  // background. `ns` used to tell the session to block with TaskOutput, which Claude
+  // Code 2.1.277 removed. `claude -p` now waits for background work by itself, but
+  // stops it 10 minutes after the last turn unless the ceiling is raised.
+  const promptOf = (fx: ReturnType<typeof setup>): string =>
+    claudeCalls(fx)[0]!.argv.find((a) => a.includes("nightshift lane review"))!;
+
+  it("raises the 10-minute background limit, and keeps the operator's own value", () => {
     const fx = setup();
-    runNs(fx, ["run", "novudesk", "security", "--no-open"]);
-    const argv = claudeCalls(fx)[0]!.argv;
-    expect(argv[argv.indexOf("--allowedTools") + 1]!.split(",")).toContain("TaskOutput");
+    runNs(fx, ["run", "novudesk", "security", "--no-open"], {
+      CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "",
+    });
+    expect(claudeCalls(fx)[0]!.env.CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS).toBe("10800000");
+    const own = setup();
+    runNs(own, ["run", "novudesk", "security", "--no-open"], {
+      CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "0",
+    });
+    expect(claudeCalls(own)[0]!.env.CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS).toBe("0");
   });
 
-  it("the prompt names the blocking call and forbids answering while the task runs", () => {
+  it("neither grants nor names the removed TaskOutput tool", () => {
     const fx = setup();
     runNs(fx, ["run", "novudesk", "security", "--no-open"]);
-    const prompt = claudeCalls(fx)[0]!.argv.find((a) => a.includes("nightshift lane review"))!;
-    expect(prompt).toMatch(/TaskOutput/);
-    expect(prompt).toMatch(/block=true/);
-    expect(prompt).toMatch(/killed if this session ends before it finishes/);
-    expect(prompt).toMatch(/Do not answer, summarise, or end your turn while the task is still running/);
+    expect(claudeCalls(fx)[0]!.argv.join(" ")).not.toMatch(/TaskOutput/);
+    expect(promptOf(fx)).toMatch(/Do not poll it, stop it, or start it a second time/);
+  });
+
+  it("points the Workflow tool at a copy inside the repo, the only place it may read a script from", () => {
+    const fx = setup();
+    runNs(fx, ["run", "novudesk", "security", "--no-open"], { NS_STUB_MODE: "fail" });
+    const copy = join(fx.runRoot, runDirs(fx)[0]!, "nightshift.workflow.js");
+    expect(promptOf(fx)).toContain(`scriptPath "${copy}"`);
+    expect(readFileSync(copy, "utf8")).toBe(
+      readFileSync(join(PLUGIN_ROOT, "nightshift.workflow.js"), "utf8"),
+    );
   });
 
   it("and if the session answers early anyway, the run row is missing and ns calls it a failure", () => {

@@ -7818,6 +7818,8 @@ function validateCostRecord(x) {
   if (x.status === "error") reqStr(x, "terminal_reason", errors, "cost-record");
   if (x.status === "ok" && x.terminal_reason !== void 0)
     errors.push("cost-record: terminal_reason only allowed when status=error");
+  if (x.models !== void 0 && !(Array.isArray(x.models) && x.models.length > 0 && x.models.every((m) => typeof m === "string" && m !== "")))
+    errors.push("cost-record: models must be a non-empty array of strings when present");
   return finish(errors);
 }
 function validateSurface(x) {

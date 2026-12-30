@@ -137,6 +137,7 @@ bin/due               which configured repo/lane pairs warrant a run right now (
 bin/workflow-args     chunk the selected surfaces by max_concurrent_reviewers and assemble the Workflow's args
 bin/retain            copy evidence out of the run dir into $OPS/evidence/<repo>/ (content-addressed), lifecycle-prune it, time-prune $OPS/logs/
 bin/eval-planted      score a run against examples/novudesk/eval's planted vulns + clean controls (report-only, never gates)
+scripts/eval-setup.sh, scripts/eval-results.mjs   lay out planted-bug eval runs, and turn finished ones into rows for its RESULTS.md
 bin/ns                THE EASY BUTTON — POSIX shell, shellchecked in CI (see below)
 hooks/guard           PreToolUse read-only guard — blocks source + git mutation, allows .nightshift/
 ```
@@ -196,7 +197,7 @@ npm run check       # all three
 
 CI (`nightshift-ci.yml`) runs the above and fails if the committed `bin/`/`hooks/`
 artifacts are out of sync with `src/`. It also shellchecks every committed shell
-script (`bin/ns`, `scripts/check-example-hygiene.sh`) and asserts `bin/ns` is
+script (`bin/ns`, `scripts/*.sh`) and asserts `bin/ns` is
 committed executable. All writes are atomic (temp + fsync + rename, or
 a whole-line jsonl append) and the record step is chained so a `bin/validate` failure
 aborts before any durable state is touched (E6).
