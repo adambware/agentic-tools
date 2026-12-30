@@ -704,6 +704,17 @@ describe("runMergeCandidates: a refuter cannot rewrite a finding", () => {
     }
   });
 
+  it("puts a raised needs_human_verification on the last of a shared key, whichever copy had it", () => {
+    // Differing confidence too, so sorting alone cannot put the flag in place.
+    for (const confidence of ["high", "low"] as const) {
+      const proposed = [medium({ confidence }), medium()];
+      for (const raised of [0, 1]) {
+        const survivors = proposed.map((c, i) => ({ ...c, needs_human_verification: i === raised }));
+        expect(mergeOne(proposed, survivors).at(-1)!.needs_human_verification).toBe(true);
+      }
+    }
+  });
+
   it.each([
     ["matches nothing proposed", [cand("s1", "other")], /does not match any proposed candidate/],
     ["appears more often than proposed", [cand("s1"), cand("s1")], /\[1\] .*does not match any proposed/],

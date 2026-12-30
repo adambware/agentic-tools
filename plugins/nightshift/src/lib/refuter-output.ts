@@ -80,7 +80,8 @@ export interface ReconcileLabels {
  * Two given candidates can share a dedupe_key. Which of them a survivor refers
  * to is then ambiguous, so the most cautious reading wins: the highest severity
  * is kept, then the lowest confidence. Within a shared key the highest severity
- * is emitted LAST, because the findings log folds last-write-wins per key.
+ * is emitted LAST, because the findings log folds last-write-wins per key. That
+ * last one also carries needs_human_verification if any survivor of the key does.
  */
 export function reconcileSurvivors(
   given: unknown[],
@@ -124,6 +125,11 @@ export function reconcileSurvivors(
     returned.forEach((r, n) => {
       out[indexes[indexes.length - 1 - n]!] = acceptEdits(kept[n]!, r);
     });
+    // The last one emitted is the one the log ends up showing, so a request for
+    // human verification on any survivor of this key has to be on it.
+    const flagged = returned.find((r) => r.needs_human_verification === true);
+    const last = indexes[indexes.length - 1]!;
+    if (flagged !== undefined) out[last] = acceptEdits(out[last]!, { needs_human_verification: true });
   }
   return out;
 }

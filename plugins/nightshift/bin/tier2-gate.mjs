@@ -7497,6 +7497,9 @@ function reconcileSurvivors(given, survivors, labels) {
     returned.forEach((r, n) => {
       out[indexes[indexes.length - 1 - n]] = acceptEdits(kept[n], r);
     });
+    const flagged = returned.find((r) => r.needs_human_verification === true);
+    const last = indexes[indexes.length - 1];
+    if (flagged !== void 0) out[last] = acceptEdits(out[last], { needs_human_verification: true });
   }
   return out;
 }
