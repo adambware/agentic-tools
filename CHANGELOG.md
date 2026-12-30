@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **second-opinion 2.0.0:** replaces plan-critique and ab-code-review. It sends a finished plan to Claude and
+  Codex before you approve it, and `/second-opinion:code` does the same for your branch. The plugins are
+  renamed for you, but slash commands change. If second-opinion is missing after an update, run
+  `/plugin install second-opinion@agentic-tools`.
 - MIT `LICENSE` at the repo root, and author, license, homepage and repository in every plugin manifest.
 - `CONTRIBUTING.md`, with the plugin template and folder layout that used to be in the README.
 - CI: a `validate-plugins` job runs `claude plugin validate --strict` on the marketplace and every plugin,
@@ -39,14 +43,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     and unmerged branches when ranking risk.
   - Tooling notes added for React and for stacks with no section of their own. Two real sample outputs are in
     `plugins/test-review/examples/`.
+- **second-opinion:** plan review is a setting, off until you turn it on. Code review covers uncommitted and
+  untracked work, falls back to `origin`'s default branch, and ends with a triage instead of telling Claude to
+  start fixing. Nothing is written inside your project any more.
 - README rewritten around what each plugin does, grouped by how ready it is. loops and nightshift are
   labelled experiments.
 - To-dos moved into `plugins/loops/TODOS.md`, `plugins/nightshift/TODOS.md` and
   `plugins/onboardme/TODOS.md`. The root `TODOS.md` is now an index.
 - `.gitignore` no longer lists the nightshift planning docs, which were tracked and public anyway.
 
+### Removed
+
+- plan-critique's manual mode (`hook.sh <file>`).
+
 ### Fixed
 
+- **second-opinion:** a leftover marker no longer lets an unrelated plan through unreviewed; a failed or empty
+  review is reported instead of passed on as a review; if both reviewers fail, you are told the plan was not
+  reviewed; diffs too large for a command line now reach the reviewers; runs no longer overwrite each other;
+  reviewers stop when the hook is cancelled; plan text is no longer written to a debug log.
 - **plan-critique 1.0.6:** the hook command is quoted, so it works when the plugin path contains a space.
 - **nightshift: change detection diffs from the reviewed sha, not a date.** `git rev-list -1 --before=<last_reviewed>T23:59:59 HEAD` made any commit landing later on the same day as a review its own baseline, so its changes never reached `change_flag` until the surface went stale on age alone (up to 90 days for a low-weight vector). Registry entries now carry an engine-managed `last_reviewed_sha`, stamped by `bin/record` from `run.json.pack_sha` (left untouched when the run had no git), and `bin/select` / `bin/due` diff `<sha>..HEAD` directly. The date baseline remains only as a fallback for entries recorded before this field existed or a sha that no longer resolves (shallow clone, rewritten history). The sha comes from a registry committed in the reviewed repo, so anything that is not hex is refused both by `validate` and by the git runner itself: a value like `--output=<path>` would otherwise be parsed by `git diff` as an option.
 

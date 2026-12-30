@@ -1,6 +1,4 @@
 .claude/
-.code-review/
-.plan-critique/
 
 .DS_Store
 node_modules/

@@ -8,27 +8,20 @@
   },
   "renames": {
     "pr-test-reviewer": "test-review",
-    "test-plan-explorer": "test-review"
+    "test-plan-explorer": "test-review",
+    "plan-critique": "second-opinion",
+    "ab-code-review": "second-opinion"
   },
   "plugins": [
     {
-      "name": "plan-critique",
-      "source": "./plugins/plan-critique",
-      "description": "Parallel critique system \u2014 spawns Opus + Codex reviewers for plan files",
+      "name": "second-opinion",
+      "source": "./plugins/second-opinion",
+      "description": "Sends a finished plan to two reviewers, Claude and Codex, before you approve it (off until you turn it on). `/second-opinion:code` does the same for your branch.",
       "keywords": [
         "hooks",
-        "code-review",
-        "planning"
-      ]
-    },
-    {
-      "name": "ab-code-review",
-      "source": "./plugins/ab-code-review",
-      "description": "Parallel code review \u2014 spawns Opus + Codex to review your branch diff against main",
-      "keywords": [
         "skills",
-        "code-review",
-        "diff"
+        "planning",
+        "code-review"
       ]
     },
     {
