@@ -140,16 +140,23 @@ ENGINE=${NIGHTSHIFT_ENGINE:-$(cd -- "$(ns_script_dir)/.." && pwd)}
 CLAUDE_BIN=${NIGHTSHIFT_CLAUDE:-claude}
 # VALIDATED ON REAL RUNS (A7 Part 2, empirical question 4), not guessed:
 #   Workflow    launch the run.
-#   TaskOutput  BLOCK on it. Workflow returns a task id and the workflow dies
-#               with the session, so without this the session can answer early
-#               and kill its own review. Not optional.
 #   Bash        every plumbing stage is `node bin/<name>.mjs`.
 #   Read Glob Grep Write   what the reviewer/refuter subagents need to read the
 #               surface and write their artifacts.
 #   Agent       reserved for the dispatch path; harmless and cheap to keep.
 # This is the SESSION's grant. It is not what the subagents get: agent tools come
 # from agent-file frontmatter only, and no dispatch API here accepts a tool list.
-ALLOWED_TOOLS=${NIGHTSHIFT_ALLOWED_TOOLS:-Workflow,TaskOutput,Read,Glob,Grep,Bash,Write,Agent}
+# TaskOutput used to be here so the session could block on the workflow. Claude
+# Code 2.1.277 removed that tool; see BG_WAIT_MS for what holds the run open now.
+ALLOWED_TOOLS=${NIGHTSHIFT_ALLOWED_TOOLS:-Workflow,Read,Glob,Grep,Bash,Write,Agent}
+
+# HOW LONG A HEADLESS SESSION WAITS FOR THE WORKFLOW. The Workflow tool returns a
+# task id at once and the review runs in the background. `claude -p` stays open for
+# it after the turn ends, but by default stops all background work 10 MINUTES later
+# and discards it, which would bill a review and then throw it away. Three hours is
+# far above a full run and still ends a hung one, so an unattended sweep can't wait
+# forever. 0 means no limit.
+BG_WAIT_MS=${CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS:-10800000}
 
 # Read one top-level string field out of a JSON file. Not a decision — a field
 # read, kept here so the shell never has to parse JSON itself.
@@ -500,20 +507,26 @@ run_lane() {
     return 2
   fi
 
-  # THE WORKFLOW RUNS IN THE BACKGROUND, AND IT DIES WITH THE SESSION. The
-  # Workflow tool returns a task id immediately, not a result. A session that
-  # answers as soon as it has that id ends the turn, `claude -p` exits 0 having
-  # said something perfectly reasonable, and the whole review is killed
-  # mid-flight — the second real run got as far as reviewing a surface and
-  # gating Tier-2 before it was cut off. So the prompt makes the WAIT the task,
-  # names the blocking call that does it, and states the finishing condition in
-  # terms of durable state rather than in terms of anything the model believes.
-  # TaskOutput is granted for exactly this (it is otherwise unused).
+  # THE SCRIPT IS COPIED INTO THE RUN DIR because the Workflow tool refuses a
+  # scriptPath outside the session's working directory (Claude Code 2.1.251+), and
+  # $ENGINE always is. The alternative, --add-dir "$ENGINE", would also put the
+  # planted-bug eval's answer key in the reviewers' working directories.
+  _workflow="$NS_RUN_DIR/nightshift.workflow.js"
+  if ! cp "$ENGINE/nightshift.workflow.js" "$_workflow"; then
+    info "could not copy the workflow into $NS_RUN_DIR"
+    return 2
+  fi
+
+  # THE WORKFLOW RUNS IN THE BACKGROUND. The tool returns a task id, not a result.
+  # Claude Code keeps the session open until the workflow ends (up to BG_WAIT_MS)
+  # and then gives it one more turn, so the session's whole job is to start the
+  # workflow once and leave it alone. Whether the review actually happened is
+  # decided below from durable state, never from what the session says.
   _prompt="Run the nightshift lane review for this repository.
 Step 1. Read $NS_RUN_DIR/args.json.
-Step 2. Invoke the Workflow tool ONCE with scriptPath \"$ENGINE/nightshift.workflow.js\" and, as \`args\`, the exact parsed JSON contents of that file (pass it as a JSON value, not as a string).
-Step 3. The Workflow tool returns a task id, NOT a result, and the workflow is killed if this session ends before it finishes. So you MUST now block: call TaskOutput with that task_id, block=true and timeout=600000, and keep calling it until it reports the task is no longer running. Do not answer, summarise, or end your turn while the task is still running — a reply at this point cancels the review.
-Step 4. Only once the task has completed, reply with its final status and nothing else.
+Step 2. Invoke the Workflow tool ONCE with scriptPath \"$_workflow\" and, as \`args\`, the exact parsed JSON contents of that file (pass it as a JSON value, not as a string).
+Step 3. The Workflow tool returns a task id, NOT a result: the review keeps running in the background and this session stays open for it. End your turn with one line saying it started. Do not poll it, stop it, or start it a second time.
+Step 4. When you are told the workflow has finished, reply with its final status and nothing else.
 Change nothing in this repository yourself and run no other command."
 
   if [ "$NS_INTERACTIVE" = "1" ]; then
@@ -540,7 +553,8 @@ Change nothing in this repository yourself and run no other command."
   # </dev/null as well as the fd-3 loop above: whatever `ns` was invoked with on
   # stdin is not this session's input either, and a headless CLI that blocks on
   # an inherited pipe hangs the whole night.
-  "$CLAUDE_BIN" -p "$_prompt" --output-format json --allowedTools "$ALLOWED_TOOLS" \
+  CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=$BG_WAIT_MS \
+    "$CLAUDE_BIN" -p "$_prompt" --output-format json --allowedTools "$ALLOWED_TOOLS" \
     --plugin-dir "$ENGINE" \
     </dev/null >"$NS_RUN_DIR/result.json" 2>>"$NS_LOG"
   _rc=$?

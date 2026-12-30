@@ -12,7 +12,7 @@ import { appendJsonl } from "./io.js";
 import { validateCostRecord } from "./validate.js";
 
 // The subset of the CLI JSON envelope we consume. Everything else (subtype,
-// modelUsage, duration_ms, ...) is deliberately ignored.
+// duration_ms, ...) is deliberately ignored.
 export interface CliJsonEnvelope {
   is_error: boolean;
   total_cost_usd?: number;
@@ -68,6 +68,17 @@ function envelopeUsd(e: Record<string, unknown>): number {
   return Math.max(reported, summed);
 }
 
+/**
+ * The model ids that did the work. Agent files name aliases ("opus") and
+ * CLAUDE_CODE_SUBAGENT_MODEL can override them, so the envelope is the only place
+ * that says what an alias resolved to, and `clean` deletes it after a good run.
+ */
+function envelopeModels(e: Record<string, unknown>): string[] {
+  const mu = e.modelUsage;
+  if (typeof mu !== "object" || mu === null || Array.isArray(mu)) return [];
+  return Object.keys(mu).filter((m) => m.trim() !== "").sort();
+}
+
 /** Build a cost record from a CLI JSON envelope. Gates on `is_error` ONLY. */
 export function buildCostRecord(envelope: unknown, meta: CostMeta): CostRecord {
   if (typeof envelope !== "object" || envelope === null || Array.isArray(envelope)) {
@@ -104,6 +115,8 @@ export function buildCostRecord(envelope: unknown, meta: CostMeta): CostRecord {
     source: "cli-json",
     status: e.is_error === false ? "ok" : "error",
   };
+  const models = envelopeModels(e);
+  if (models.length > 0) record.models = models;
   if (record.status === "error") {
     record.terminal_reason =
       typeof e.terminal_reason === "string" && e.terminal_reason.length > 0

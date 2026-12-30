@@ -1,6 +1,6 @@
 {
   "name": "nightshift",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "description": "nightshift reviews a codebase for security and user-experience problems, and has a second agent try to disprove every finding before it is recorded.",
   "author": {
     "name": "Adam Boulware"

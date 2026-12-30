@@ -125,6 +125,21 @@ describe("buildCostRecord", () => {
   });
 });
 
+describe("buildCostRecord: models", () => {
+  const env = { is_error: false, total_cost_usd: 1 };
+  it("records the model ids the envelope reports, sorted, and the row validates", () => {
+    const r = buildCostRecord({ ...env, modelUsage: { "claude-b": {}, "claude-a": {} } }, META);
+    expect(r.models).toEqual(["claude-a", "claude-b"]);
+    expect(validateCostRecord(r).ok).toBe(true);
+    expect(validateCostRecord({ ...r, models: [] }).ok).toBe(false);
+    expect(validateCostRecord({ ...r, models: "claude-a" }).ok).toBe(false);
+  });
+  it("leaves the field out when the envelope reports none", () => {
+    for (const modelUsage of [undefined, {}, [1]])
+      expect(buildCostRecord({ ...env, modelUsage }, META)).not.toHaveProperty("models");
+  });
+});
+
 describe("buildManualCostRecord", () => {
   it("writes source:'manual', status:'ok', with optional token fields defaulting to 0", () => {
     const record = buildManualCostRecord(META, 2.5, { output_tokens: 100 });

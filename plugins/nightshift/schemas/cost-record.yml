@@ -59,6 +59,11 @@ cost_record:
   terminal_reason:         # string, (auto). Present iff status=error — the envelope's
                            #   terminal_reason (e.g. "api_error"), "unknown" if absent.
 
+  models:                  # string[], (auto), optional. The model ids in the envelope's
+                           #   modelUsage: every model the run used, including the
+                           #   session that launched it. Absent on manual rows and on
+                           #   rows written before 3.0.3.
+
 # ---------------------------------------------------------------------------
 # Examples (lines appended to metrics/costs.jsonl):
 #

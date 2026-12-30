@@ -147,14 +147,14 @@ commands (`node -e`, python, rsync all pass) and is documented as defense in dep
 **The scoped tool grant, not the guard, is the real perimeter.** Decide the flag set on
 that basis.
 
-- Current default: `Workflow,TaskOutput,Read,Glob,Grep,Bash,Write,Agent`
+- Current default: `Workflow,Read,Glob,Grep,Bash,Write,Agent`
 - Override: `export NIGHTSHIFT_ALLOWED_TOOLS=...`
 
-`TaskOutput` is the one that is easy to leave out and must not be. The Workflow tool
-returns a **task id, not a result**, and the workflow is **killed if the session ends
-before it finishes** — so without a way to block, a session can answer as soon as it has
-the id and cut off its own review mid-flight. `bin/ns`'s prompt makes the wait the task and
-names the blocking call.
+The Workflow tool returns a **task id, not a result**, and the review runs in the background.
+`claude -p` stays open for it, but by default stops it after **10 minutes** and throws the work
+away. `ns` raises that to 3 hours; set `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` (milliseconds, `0`
+for no limit) to change it. Versions of `ns` before 3.0.3 relied on a `TaskOutput` tool that
+Claude Code removed in 2.1.277, so they fail on current Claude Code.
 
 This is the **session's** grant. It is not what the subagents get: subagent tools come from
 agent-file frontmatter only, and no dispatch API accepts a tools list.

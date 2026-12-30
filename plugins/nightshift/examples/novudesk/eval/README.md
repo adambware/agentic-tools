@@ -7,6 +7,7 @@ false-negative counterweight (plan §9.17, task T14). It **never gates** CI or a
 ```
 eval/
   answer-key.yml   # 4 planted vulns + 3 clean controls, each mapped to a registry vector
+  RESULTS.md       # published scores, one row per run
   target/          # the code under review: a small NovuDesk rails tree + a fresh pack
     .nightshift/   #   manifest (K = 7) + the 7 keyed vectors, never reviewed
     app/...        #   planted surfaces and clean control surfaces, no hints in the source
@@ -20,32 +21,60 @@ eval/
 | PV-04 | ND-SEC-06 | Webhook signature skipped when the header is absent |
 | clean | ND-SEC-01, ND-SEC-02, ND-SEC-07 | Encrypted token storage, signed + replay-protected dispatch, escaped review queue |
 
-The key lives **outside** `target/` so the reviewer can never read it. Keep it that way:
-only `target/` is copied into the scratch repo.
+The key lives outside `target/`, and only `target/` is copied into the repo under review. That
+is not a wall: the key is in the same checkout as the plugin, and reviewers can read any file you
+can. So the setup script also runs nightshift from a copy that leaves out `examples/`, `src/` and
+`docs/`, which keeps the key out of every folder a run is given. Copies elsewhere on your machine
+(this checkout, an installed plugin) are still readable, so check afterwards (step 4).
 
 ## Running it (operator, paid)
 
-A run is a real security-lane run — seven surfaces on your subscription — so it is
-started by hand, never by CI.
+A run is a real security review of seven surfaces on your subscription, so it is started by
+hand, never by CI. You need Node, a signed-in `claude`, and dynamic workflows turned on in
+Claude Code's `/config` (they are off by default on Pro). Run these from the root of an
+agentic-tools checkout with no uncommitted changes in `plugins/nightshift`.
+
+**1. Set up.** This calls no model. It makes three fresh repos, each with 7 surfaces due, and
+prints the exact command for each run.
 
 ```sh
-# 1. A fresh scratch repo from the target (re-copy for every run: a run stamps the
-#    registry and appends findings, so a second run in the same copy scores differently).
-cp -R plugins/nightshift/examples/novudesk/eval/target ~/scratch/novudesk-eval
-git -C ~/scratch/novudesk-eval init -q
-git -C ~/scratch/novudesk-eval add -A
-git -C ~/scratch/novudesk-eval commit -qm "planted-vuln eval target"
+bash plugins/nightshift/scripts/eval-setup.sh ~/scratch/ns-score
+```
 
-# 2. Point $OPS/config.yml at it:
-#      - path: ~/scratch/novudesk-eval
-#        lanes: [security]
-#        name: novudesk-eval
-ns run novudesk-eval security --no-open
+**2. Run.** Paste the first command it printed, wait for it to end, then do the next. After the
+first, check the cost (step 3) before you go on. The commands clear `ANTHROPIC_API_KEY`, which
+would bill the API instead of your subscription, and variables that would change the models, the
+engine or the date.
 
-# 3. Score the run.
+**3. Score.** Free, and works after any number of runs.
+
+```sh
+node plugins/nightshift/scripts/eval-results.mjs ~/scratch/ns-score
+```
+
+Add `--write` to put the rows in [RESULTS.md](RESULTS.md).
+
+**4. Check that no agent opened the key.** This should print nothing. A run it names is not a
+fair score; say so next to its row.
+
+```sh
+grep -rl 'answer-key' ~/.claude/projects --include='*.jsonl' | grep novudesk-
+```
+
+### Rules for a published score
+
+- Decide how many runs before the first one, and publish all of them, with the range.
+- Don't change prompts, models or the engine between runs.
+- A failed run stays in the table. To replace it, make a new copy (`eval-setup.sh <another-dir> 1`)
+  and score both directories together. Never re-run in a used copy: a run marks areas as
+  reviewed and logs findings, so a second one scores differently.
+
+### Scoring one run by hand
+
+```sh
 node plugins/nightshift/bin/eval-planted.mjs \
   --key plugins/nightshift/examples/novudesk/eval/answer-key.yml \
-  --findings ~/scratch/novudesk-eval/.nightshift/metrics/findings
+  --findings ~/scratch/ns-score/novudesk-1/.nightshift/metrics/findings
 ```
 
 `--findings` also takes a run's final `candidates.tier2.json` or a directory
