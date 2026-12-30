@@ -1,6 +1,6 @@
 # Test Design Techniques
 
-Systematic ways to derive concrete test cases from a target. Used in Phase 4 of the planning workflow. Do not improvise cases — pick the technique(s) that fit the target and work through them. Most targets need two or three of these together.
+Systematic ways to derive concrete test cases from a target. Do not improvise cases — pick the technique(s) that fit the target and work through them. Most targets need two or three of these together.
 
 ## 1. Equivalence partitioning
 
@@ -54,7 +54,7 @@ Instead of hand-picked examples, state an **invariant** and let a generator thro
 - **Oracle / equivalence**: a slow obvious implementation agrees with the fast one.
 - **Commutativity / ordering independence**: `merge(a,b) == merge(b,a)`.
 
-Property-based testing finds edge cases humans don't imagine. Tools: Hypothesis (Python), fast-check (TypeScript), Go's native fuzzing / `testing/quick`, Eris or `php-quickcheck` (PHP). Note in the plan the property and the suggested tool.
+Property-based testing finds edge cases humans don't imagine. Tools: Hypothesis (Python), fast-check (TypeScript), Go's native fuzzing / `testing/quick`, Eris or `php-quickcheck` (PHP). Name the property and the suggested tool.
 
 ## 7. Error-path and resource enumeration
 

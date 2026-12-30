@@ -29,6 +29,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **test-review 2.0.0** replaces `pr-test-reviewer` and `test-plan-explorer`. Existing installs move over through the
+  marketplace `renames` map; the commands are now `/test-review:pr` and `/test-review:plan`.
+  - The PR review can run a bug fix's tests on the code before and after the fix, with your consent and in temporary
+    worktrees, and reports Proven, Not proven, Inconclusive or Not run.
+  - Large PRs get a partial review that says what was skipped, instead of a refusal. Empty report sections are dropped, one
+    table decides the verdict, and the base is the PR's own base branch.
+  - The plan skill asks before overwriting `TEST_PLAN.md`, probes only in a temporary directory, and looks for open to-dos
+    and unmerged branches when ranking risk.
+  - Tooling notes added for React and for stacks with no section of their own. Two real sample outputs are in
+    `plugins/test-review/examples/`.
 - README rewritten around what each plugin does, grouped by how ready it is. loops and nightshift are
   labelled experiments.
 - To-dos moved into `plugins/loops/TODOS.md`, `plugins/nightshift/TODOS.md` and

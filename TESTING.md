@@ -9,6 +9,7 @@ Run the suite:
 
 ```bash
 bash tests/dev-doctor-test.sh
+bash tests/test-review-test.sh   # contract checks on the test-review skills
 ```
 
 The tests validate plugin JSON, shell syntax, real `dev-doctor` report
