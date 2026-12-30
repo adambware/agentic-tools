@@ -1,0 +1,19 @@
+{
+  "name": "second-opinion",
+  "version": "2.0.0",
+  "description": "Sends a finished plan to two reviewers, Claude and Codex, before you approve it (off until you turn it on). `/second-opinion:code` does the same for your branch.",
+  "author": {
+    "name": "Adam Boulware"
+  },
+  "homepage": "https://github.com/adambware/agentic-tools",
+  "repository": "https://github.com/adambware/agentic-tools",
+  "license": "MIT",
+  "userConfig": {
+    "plan_review": {
+      "type": "boolean",
+      "title": "Review plans automatically",
+      "description": "When Claude finishes a plan, send it to two reviewers before you approve it. Uses model tokens on every plan.",
+      "required": true
+    }
+  }
+}

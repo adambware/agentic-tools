@@ -1,0 +1,18 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "ExitPlanMode",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/plan-hook.sh",
+            "args": [],
+            "timeout": 1200,
+            "statusMessage": "Checking whether this plan needs a second opinion"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,281 @@
+=================== old ===================
+cwd: /tmp/tmp.Aq8HV1Gxd4/old   env: GOTOOLCHAIN=go1.26.10 GOFLAGS=-modcacherw (GOPATH, GOMODCACHE, GOCACHE under /tmp/tmp.Aq8HV1Gxd4)
+
+$ 'git' 'rev-parse' 'HEAD'
+5c0935fb18a7864e8af6d264b195f53bd73c4a27
+[exit status 0]
+
+$ 'cp' '/tmp/tmp.Aq8HV1Gxd4/head/check/check_test.go' '/tmp/tmp.Aq8HV1Gxd4/head/check/fuzz_test.go' '/tmp/tmp.Aq8HV1Gxd4/old/check/'
+[exit status 0]
+
+$ 'git' 'status' '--short'
+ M check/check_test.go
+ M check/fuzz_test.go
+[exit status 0]
+
+$ 'go' 'version'
+go version go1.26.10 linux/amd64
+[exit status 0]
+
+$ 'go' 'test' '-race' '-count=1' '-timeout' '120s' '-v' '-run' '^(TestRedactURL|FuzzRedactURL|FuzzRedactURLIdempotent)$' './check/'
+=== RUN   TestRedactURL
+=== RUN   TestRedactURL/user_and_password
+=== RUN   TestRedactURL/user_only_(token-in-URL_shape)_is_masked
+=== RUN   TestRedactURL/already-redacted_user_only_is_stable
+=== RUN   TestRedactURL/no_userinfo
+=== RUN   TestRedactURL/empty
+=== RUN   TestRedactURL/unparseable_yields_the_placeholder
+=== RUN   TestRedactURL/unparseable_with_userinfo_does_not_echo_it
+=== RUN   TestRedactURL/placeholder_is_a_fixed_point
+=== RUN   TestRedactURL/opaque_URL_with_userinfo_is_not_echoed
+    check_test.go:52: RedactURL("https:user:secret@host/p") = "https:user:secret@host/p", want "<unparseable>"
+=== RUN   TestRedactURL/opaque_bare_token_is_not_echoed
+    check_test.go:52: RedactURL("https:ghp_token@host") = "https:ghp_token@host", want "<unparseable>"
+=== RUN   TestRedactURL/scheme-less_host:port_has_no_userinfo_and_is_kept
+=== RUN   TestRedactURL/opaque_label_without_@_is_kept
+=== RUN   TestRedactURL/password_with_a_slash_moves_the_@_into_the_path
+    check_test.go:52: RedactURL("https://user:12/34@host/p") = "https://user:12/34@host/p", want "<unparseable>"
+=== RUN   TestRedactURL/password_with_a_?_moves_the_@_into_the_query
+    check_test.go:52: RedactURL("https://user:12?34@host/p") = "https://user:12?34@host/p", want "<unparseable>"
+=== RUN   TestRedactURL/password_with_a_#_moves_the_@_into_the_fragment
+    check_test.go:52: RedactURL("https://user:12#34@host/p") = "https://user:12#34@host/p", want "<unparseable>"
+=== RUN   TestRedactURL/bare_token_with_a_slash
+    check_test.go:52: RedactURL("https://tok/en@host/p") = "https://tok/en@host/p", want "<unparseable>"
+=== RUN   TestRedactURL/second_@_after_the_delimiter
+    check_test.go:52: RedactURL("https://user:secret@host/@me") = "https://user:xxxxx@host/@me", want "<unparseable>"
+=== RUN   TestRedactURL/literal_@_in_the_path
+    check_test.go:52: RedactURL("https://example.com/users/@me") = "https://example.com/users/@me", want "<unparseable>"
+=== RUN   TestRedactURL/literal_@_in_the_query
+    check_test.go:52: RedactURL("https://example.com/?to=ops@example.com") = "https://example.com/?to=ops@example.com", want "<unparseable>"
+=== RUN   TestRedactURL/escaped_%40_in_the_path_is_kept
+=== RUN   TestRedactURL/%40_beside_a_space_would_come_back_as_a_literal_@
+    check_test.go:52: RedactURL("https://example.com/users/%40me now") = "https://example.com/users/@me%20now", want "<unparseable>"
+=== RUN   TestRedactURL/escaped_%40_in_the_password_is_masked
+--- FAIL: TestRedactURL (0.00s)
+    --- PASS: TestRedactURL/user_and_password (0.00s)
+    --- PASS: TestRedactURL/user_only_(token-in-URL_shape)_is_masked (0.00s)
+    --- PASS: TestRedactURL/already-redacted_user_only_is_stable (0.00s)
+    --- PASS: TestRedactURL/no_userinfo (0.00s)
+    --- PASS: TestRedactURL/empty (0.00s)
+    --- PASS: TestRedactURL/unparseable_yields_the_placeholder (0.00s)
+    --- PASS: TestRedactURL/unparseable_with_userinfo_does_not_echo_it (0.00s)
+    --- PASS: TestRedactURL/placeholder_is_a_fixed_point (0.00s)
+    --- FAIL: TestRedactURL/opaque_URL_with_userinfo_is_not_echoed (0.00s)
+    --- FAIL: TestRedactURL/opaque_bare_token_is_not_echoed (0.00s)
+    --- PASS: TestRedactURL/scheme-less_host:port_has_no_userinfo_and_is_kept (0.00s)
+    --- PASS: TestRedactURL/opaque_label_without_@_is_kept (0.00s)
+    --- FAIL: TestRedactURL/password_with_a_slash_moves_the_@_into_the_path (0.00s)
+    --- FAIL: TestRedactURL/password_with_a_?_moves_the_@_into_the_query (0.00s)
+    --- FAIL: TestRedactURL/password_with_a_#_moves_the_@_into_the_fragment (0.00s)
+    --- FAIL: TestRedactURL/bare_token_with_a_slash (0.00s)
+    --- FAIL: TestRedactURL/second_@_after_the_delimiter (0.00s)
+    --- FAIL: TestRedactURL/literal_@_in_the_path (0.00s)
+    --- FAIL: TestRedactURL/literal_@_in_the_query (0.00s)
+    --- PASS: TestRedactURL/escaped_%40_in_the_path_is_kept (0.00s)
+    --- FAIL: TestRedactURL/%40_beside_a_space_would_come_back_as_a_literal_@ (0.00s)
+    --- PASS: TestRedactURL/escaped_%40_in_the_password_is_masked (0.00s)
+=== RUN   FuzzRedactURL
+=== RUN   FuzzRedactURL/seed#0
+=== RUN   FuzzRedactURL/seed#1
+=== RUN   FuzzRedactURL/seed#2
+=== RUN   FuzzRedactURL/seed#3
+=== RUN   FuzzRedactURL/seed#4
+=== RUN   FuzzRedactURL/seed#5
+=== RUN   FuzzRedactURL/seed#6
+=== RUN   FuzzRedactURL/seed#7
+=== RUN   FuzzRedactURL/seed#8
+=== RUN   FuzzRedactURL/seed#9
+=== RUN   FuzzRedactURL/seed#10
+=== RUN   FuzzRedactURL/seed#11
+=== RUN   FuzzRedactURL/seed#12
+=== RUN   FuzzRedactURL/seed#13
+    fuzz_test.go:85: RedactURL("https:user:hunter2@example.com") = "https:user:hunter2@example.com" has 1 literal @ but 0 userinfo delimiter(s)
+=== RUN   FuzzRedactURL/seed#14
+    fuzz_test.go:85: RedactURL("https://user:12/34@example.com/p") = "https://user:12/34@example.com/p" has 1 literal @ but 0 userinfo delimiter(s)
+=== RUN   FuzzRedactURL/seed#15
+    fuzz_test.go:85: RedactURL("https://user:12?34@example.com/p") = "https://user:12?34@example.com/p" has 1 literal @ but 0 userinfo delimiter(s)
+=== RUN   FuzzRedactURL/seed#16
+    fuzz_test.go:85: RedactURL("https://user:12#34@example.com/p") = "https://user:12#34@example.com/p" has 1 literal @ but 0 userinfo delimiter(s)
+=== RUN   FuzzRedactURL/seed#17
+    fuzz_test.go:85: RedactURL("https://example.com/users/@me") = "https://example.com/users/@me" has 1 literal @ but 0 userinfo delimiter(s)
+=== RUN   FuzzRedactURL/seed#18
+=== RUN   FuzzRedactURL/seed#19
+=== RUN   FuzzRedactURL/seed#20
+--- FAIL: FuzzRedactURL (0.00s)
+    --- PASS: FuzzRedactURL/seed#0 (0.00s)
+    --- PASS: FuzzRedactURL/seed#1 (0.00s)
+    --- PASS: FuzzRedactURL/seed#2 (0.00s)
+    --- PASS: FuzzRedactURL/seed#3 (0.00s)
+    --- PASS: FuzzRedactURL/seed#4 (0.00s)
+    --- PASS: FuzzRedactURL/seed#5 (0.00s)
+    --- PASS: FuzzRedactURL/seed#6 (0.00s)
+    --- PASS: FuzzRedactURL/seed#7 (0.00s)
+    --- PASS: FuzzRedactURL/seed#8 (0.00s)
+    --- PASS: FuzzRedactURL/seed#9 (0.00s)
+    --- PASS: FuzzRedactURL/seed#10 (0.00s)
+    --- PASS: FuzzRedactURL/seed#11 (0.00s)
+    --- PASS: FuzzRedactURL/seed#12 (0.00s)
+    --- FAIL: FuzzRedactURL/seed#13 (0.00s)
+    --- FAIL: FuzzRedactURL/seed#14 (0.00s)
+    --- FAIL: FuzzRedactURL/seed#15 (0.00s)
+    --- FAIL: FuzzRedactURL/seed#16 (0.00s)
+    --- FAIL: FuzzRedactURL/seed#17 (0.00s)
+    --- PASS: FuzzRedactURL/seed#18 (0.00s)
+    --- PASS: FuzzRedactURL/seed#19 (0.00s)
+    --- PASS: FuzzRedactURL/seed#20 (0.00s)
+=== RUN   FuzzRedactURLIdempotent
+=== RUN   FuzzRedactURLIdempotent/seed#0
+=== RUN   FuzzRedactURLIdempotent/seed#1
+=== RUN   FuzzRedactURLIdempotent/seed#2
+=== RUN   FuzzRedactURLIdempotent/seed#3
+=== RUN   FuzzRedactURLIdempotent/seed#4
+=== RUN   FuzzRedactURLIdempotent/seed#5
+=== RUN   FuzzRedactURLIdempotent/seed#6
+=== RUN   FuzzRedactURLIdempotent/seed#7
+=== RUN   FuzzRedactURLIdempotent/seed#8
+=== RUN   FuzzRedactURLIdempotent/seed#9
+--- PASS: FuzzRedactURLIdempotent (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#0 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#1 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#2 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#3 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#4 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#5 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#6 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#7 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#8 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#9 (0.00s)
+FAIL
+FAIL	github.com/fairbearlab/descry/check	0.015s
+FAIL
+[exit status 1]
+=================== head ===================
+cwd: /tmp/tmp.Aq8HV1Gxd4/head   env: GOTOOLCHAIN=go1.26.10 GOFLAGS=-modcacherw (GOPATH, GOMODCACHE, GOCACHE under /tmp/tmp.Aq8HV1Gxd4)
+
+$ 'git' 'rev-parse' 'HEAD'
+b1063f2972761a785ce3b6bce00a7cc9846f7e19
+[exit status 0]
+
+$ 'git' 'status' '--short'
+[exit status 0]
+
+$ 'go' 'version'
+go version go1.26.10 linux/amd64
+[exit status 0]
+
+$ 'go' 'test' '-race' '-count=1' '-timeout' '120s' '-v' '-run' '^(TestRedactURL|FuzzRedactURL|FuzzRedactURLIdempotent)$' './check/'
+=== RUN   TestRedactURL
+=== RUN   TestRedactURL/user_and_password
+=== RUN   TestRedactURL/user_only_(token-in-URL_shape)_is_masked
+=== RUN   TestRedactURL/already-redacted_user_only_is_stable
+=== RUN   TestRedactURL/no_userinfo
+=== RUN   TestRedactURL/empty
+=== RUN   TestRedactURL/unparseable_yields_the_placeholder
+=== RUN   TestRedactURL/unparseable_with_userinfo_does_not_echo_it
+=== RUN   TestRedactURL/placeholder_is_a_fixed_point
+=== RUN   TestRedactURL/opaque_URL_with_userinfo_is_not_echoed
+=== RUN   TestRedactURL/opaque_bare_token_is_not_echoed
+=== RUN   TestRedactURL/scheme-less_host:port_has_no_userinfo_and_is_kept
+=== RUN   TestRedactURL/opaque_label_without_@_is_kept
+=== RUN   TestRedactURL/password_with_a_slash_moves_the_@_into_the_path
+=== RUN   TestRedactURL/password_with_a_?_moves_the_@_into_the_query
+=== RUN   TestRedactURL/password_with_a_#_moves_the_@_into_the_fragment
+=== RUN   TestRedactURL/bare_token_with_a_slash
+=== RUN   TestRedactURL/second_@_after_the_delimiter
+=== RUN   TestRedactURL/literal_@_in_the_path
+=== RUN   TestRedactURL/literal_@_in_the_query
+=== RUN   TestRedactURL/escaped_%40_in_the_path_is_kept
+=== RUN   TestRedactURL/%40_beside_a_space_would_come_back_as_a_literal_@
+=== RUN   TestRedactURL/escaped_%40_in_the_password_is_masked
+--- PASS: TestRedactURL (0.00s)
+    --- PASS: TestRedactURL/user_and_password (0.00s)
+    --- PASS: TestRedactURL/user_only_(token-in-URL_shape)_is_masked (0.00s)
+    --- PASS: TestRedactURL/already-redacted_user_only_is_stable (0.00s)
+    --- PASS: TestRedactURL/no_userinfo (0.00s)
+    --- PASS: TestRedactURL/empty (0.00s)
+    --- PASS: TestRedactURL/unparseable_yields_the_placeholder (0.00s)
+    --- PASS: TestRedactURL/unparseable_with_userinfo_does_not_echo_it (0.00s)
+    --- PASS: TestRedactURL/placeholder_is_a_fixed_point (0.00s)
+    --- PASS: TestRedactURL/opaque_URL_with_userinfo_is_not_echoed (0.00s)
+    --- PASS: TestRedactURL/opaque_bare_token_is_not_echoed (0.00s)
+    --- PASS: TestRedactURL/scheme-less_host:port_has_no_userinfo_and_is_kept (0.00s)
+    --- PASS: TestRedactURL/opaque_label_without_@_is_kept (0.00s)
+    --- PASS: TestRedactURL/password_with_a_slash_moves_the_@_into_the_path (0.00s)
+    --- PASS: TestRedactURL/password_with_a_?_moves_the_@_into_the_query (0.00s)
+    --- PASS: TestRedactURL/password_with_a_#_moves_the_@_into_the_fragment (0.00s)
+    --- PASS: TestRedactURL/bare_token_with_a_slash (0.00s)
+    --- PASS: TestRedactURL/second_@_after_the_delimiter (0.00s)
+    --- PASS: TestRedactURL/literal_@_in_the_path (0.00s)
+    --- PASS: TestRedactURL/literal_@_in_the_query (0.00s)
+    --- PASS: TestRedactURL/escaped_%40_in_the_path_is_kept (0.00s)
+    --- PASS: TestRedactURL/%40_beside_a_space_would_come_back_as_a_literal_@ (0.00s)
+    --- PASS: TestRedactURL/escaped_%40_in_the_password_is_masked (0.00s)
+=== RUN   FuzzRedactURL
+=== RUN   FuzzRedactURL/seed#0
+=== RUN   FuzzRedactURL/seed#1
+=== RUN   FuzzRedactURL/seed#2
+=== RUN   FuzzRedactURL/seed#3
+=== RUN   FuzzRedactURL/seed#4
+=== RUN   FuzzRedactURL/seed#5
+=== RUN   FuzzRedactURL/seed#6
+=== RUN   FuzzRedactURL/seed#7
+=== RUN   FuzzRedactURL/seed#8
+=== RUN   FuzzRedactURL/seed#9
+=== RUN   FuzzRedactURL/seed#10
+=== RUN   FuzzRedactURL/seed#11
+=== RUN   FuzzRedactURL/seed#12
+=== RUN   FuzzRedactURL/seed#13
+=== RUN   FuzzRedactURL/seed#14
+=== RUN   FuzzRedactURL/seed#15
+=== RUN   FuzzRedactURL/seed#16
+=== RUN   FuzzRedactURL/seed#17
+=== RUN   FuzzRedactURL/seed#18
+=== RUN   FuzzRedactURL/seed#19
+=== RUN   FuzzRedactURL/seed#20
+--- PASS: FuzzRedactURL (0.00s)
+    --- PASS: FuzzRedactURL/seed#0 (0.00s)
+    --- PASS: FuzzRedactURL/seed#1 (0.00s)
+    --- PASS: FuzzRedactURL/seed#2 (0.00s)
+    --- PASS: FuzzRedactURL/seed#3 (0.00s)
+    --- PASS: FuzzRedactURL/seed#4 (0.00s)
+    --- PASS: FuzzRedactURL/seed#5 (0.00s)
+    --- PASS: FuzzRedactURL/seed#6 (0.00s)
+    --- PASS: FuzzRedactURL/seed#7 (0.00s)
+    --- PASS: FuzzRedactURL/seed#8 (0.00s)
+    --- PASS: FuzzRedactURL/seed#9 (0.00s)
+    --- PASS: FuzzRedactURL/seed#10 (0.00s)
+    --- PASS: FuzzRedactURL/seed#11 (0.00s)
+    --- PASS: FuzzRedactURL/seed#12 (0.00s)
+    --- PASS: FuzzRedactURL/seed#13 (0.00s)
+    --- PASS: FuzzRedactURL/seed#14 (0.00s)
+    --- PASS: FuzzRedactURL/seed#15 (0.00s)
+    --- PASS: FuzzRedactURL/seed#16 (0.00s)
+    --- PASS: FuzzRedactURL/seed#17 (0.00s)
+    --- PASS: FuzzRedactURL/seed#18 (0.00s)
+    --- PASS: FuzzRedactURL/seed#19 (0.00s)
+    --- PASS: FuzzRedactURL/seed#20 (0.00s)
+=== RUN   FuzzRedactURLIdempotent
+=== RUN   FuzzRedactURLIdempotent/seed#0
+=== RUN   FuzzRedactURLIdempotent/seed#1
+=== RUN   FuzzRedactURLIdempotent/seed#2
+=== RUN   FuzzRedactURLIdempotent/seed#3
+=== RUN   FuzzRedactURLIdempotent/seed#4
+=== RUN   FuzzRedactURLIdempotent/seed#5
+=== RUN   FuzzRedactURLIdempotent/seed#6
+=== RUN   FuzzRedactURLIdempotent/seed#7
+=== RUN   FuzzRedactURLIdempotent/seed#8
+=== RUN   FuzzRedactURLIdempotent/seed#9
+--- PASS: FuzzRedactURLIdempotent (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#0 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#1 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#2 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#3 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#4 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#5 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#6 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#7 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#8 (0.00s)
+    --- PASS: FuzzRedactURLIdempotent/seed#9 (0.00s)
+PASS
+ok  	github.com/fairbearlab/descry/check	1.015s
+[exit status 0]

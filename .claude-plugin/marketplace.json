@@ -6,25 +6,22 @@
   "metadata": {
     "description": "Claude Code plugins that take a second look at an agent's work: its plans, its code and its tests."
   },
+  "renames": {
+    "pr-test-reviewer": "test-review",
+    "test-plan-explorer": "test-review",
+    "plan-critique": "second-opinion",
+    "ab-code-review": "second-opinion"
+  },
   "plugins": [
     {
-      "name": "plan-critique",
-      "source": "./plugins/plan-critique",
-      "description": "Parallel critique system \u2014 spawns Opus + Codex reviewers for plan files",
+      "name": "second-opinion",
+      "source": "./plugins/second-opinion",
+      "description": "Sends a finished plan to two reviewers, Claude and Codex, before you approve it (off until you turn it on). `/second-opinion:code` does the same for your branch.",
       "keywords": [
         "hooks",
-        "code-review",
-        "planning"
-      ]
-    },
-    {
-      "name": "ab-code-review",
-      "source": "./plugins/ab-code-review",
-      "description": "Parallel code review \u2014 spawns Opus + Codex to review your branch diff against main",
-      "keywords": [
         "skills",
-        "code-review",
-        "diff"
+        "planning",
+        "code-review"
       ]
     },
     {
@@ -38,23 +35,14 @@
       ]
     },
     {
-      "name": "pr-test-reviewer",
-      "source": "./plugins/pr-test-reviewer",
-      "description": "Test-focused PR review \u2014 grades tests present, flags testability changes worth making, and suggests the highest-value missing tests for the touched code",
+      "name": "test-review",
+      "source": "./plugins/test-review",
+      "description": "Reviews the tests in a pull request, and writes a risk-ranked test plan for under-tested code.",
       "keywords": [
         "skills",
         "testing",
         "code-review",
-        "pr"
-      ]
-    },
-    {
-      "name": "test-plan-explorer",
-      "source": "./plugins/test-plan-explorer",
-      "description": "Risk-prioritized test plan for under-tested code \u2014 decides what is worth testing and why, produces a reviewable plan before any tests are written",
-      "keywords": [
-        "skills",
-        "testing",
+        "pr",
         "tdd",
         "planning"
       ]
