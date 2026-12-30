@@ -406,7 +406,7 @@ describe("runDashboard — missing config", () => {
 // ---------------------------------------------------------------------------
 
 describe("the documented $OPS/config.yml shape is consumable", () => {
-  /** Exactly the shape in docs/v3/a7-ops-launcher.md and plan §WS7:
+  /** Exactly the shape in docs/internal/v3/a7-ops-launcher.md and plan §WS7:
    *  a lane ARRAY, a boolean `enabled`, and no `name` key. */
   function setupDocumentedConfig(enabled = true) {
     const dir = makeTmpDir("ns-dashboard-doccfg-");

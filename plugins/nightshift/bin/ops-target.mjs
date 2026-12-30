@@ -7492,7 +7492,7 @@ function readOpsConfig(configPath, opts) {
   if (!existsSync2(configPath)) {
     return {
       ok: false,
-      reason: `ops config not found: ${configPath} \u2014 create it (see a7-ops-launcher.md \xA7config.yml) or point --config / $NIGHTSHIFT_OPS at the ops home that holds it`
+      reason: `ops config not found: ${configPath} \u2014 create it (format: schemas/ops-config.yml in the nightshift plugin) or point --config / $NIGHTSHIFT_OPS at the ops home that holds it`
     };
   }
   let doc;

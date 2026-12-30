@@ -13,9 +13,9 @@
 # ---------------------------------------------------------------------------
 
 pack_format: 1    # int, REQUIRED. Pack schema-format version, versioned INDEPENDENTLY
-                  #   of the engine's semver. Starts at 1. Gates migrations: the engine
-                  #   reads this to decide whether to auto-apply (or fail loudly on) a
-                  #   schema migration when it loads an older pack. Bump only on a
+                  #   of the engine's semver. Starts at 1. Reserved for future
+                  #   migrations: nothing in the engine reads it yet, so an old pack is
+                  #   NOT detected or migrated. Bump only on a
                   #   breaking pack-shape change, never on a plain engine release.
 
 project:          # string, REQUIRED. Short pack slug, e.g. "novudesk".

@@ -36,7 +36,7 @@ function write(yaml: string): string {
 const HOME = "/home/op";
 
 // ---------------------------------------------------------------------------
-// Happy path — the canonical shape from docs/v3/a7-ops-launcher.md §config.yml
+// Happy path — the canonical shape from docs/internal/v3/a7-ops-launcher.md §config.yml
 // ---------------------------------------------------------------------------
 
 describe("readOpsConfig: canonical shape (a7-ops-launcher.md)", () => {

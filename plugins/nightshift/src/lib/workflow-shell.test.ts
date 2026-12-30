@@ -278,10 +278,11 @@ describe('no file claims a tool is "injected ... at dispatch" (the false promise
   // Widened scan (coverage HOLE 3): the dispatch refuter confirmed the pre-A5
   // wording can survive outside agents/ and src/ — in the prose that explains
   // the engine to a human. Skip node_modules/.git (not source), bin/ (built
-  // .mjs artifacts, not authored prose), docs/ (working-notes that legitimately
+  // .mjs artifacts, not authored prose), docs/ (docs/internal/ is working-notes that legitimately
   // QUOTE the historical false sentence while explaining why it was killed —
-  // see docs/local-first-v3-plan.md:401 and docs/v3/a5-design-lane-engine.md:13,
-  // both out of scope for this repo-hygiene scan), and *.test.ts (this file
+  // see docs/internal/local-first-v3-plan.md:401 and docs/internal/v3/a5-design-lane-engine.md:13,
+  // both out of scope for this repo-hygiene scan; docs/reference.md is maintained
+  // prose and is added to `scanned` by name below), and *.test.ts (this file
   // among them — its own fixture strings below must not self-trip the scan).
   const EXCLUDED_DIRS = new Set(["node_modules", ".git", "bin", "docs"]);
 
@@ -304,6 +305,7 @@ describe('no file claims a tool is "injected ... at dispatch" (the false promise
   const srcFiles = walk(SRC_DIR, ".ts", (name) => name.endsWith(".test.ts"));
 
   const README_PATH = join(PLUGIN_ROOT, "README.md");
+  const REFERENCE_PATH = join(PLUGIN_ROOT, "docs", "reference.md");
   const CONTRACTS_PATH = join(PLUGIN_ROOT, "CONTRACTS.md");
   const SKILLS_DIR = join(PLUGIN_ROOT, "skills");
   const SCHEMAS_DIR = join(PLUGIN_ROOT, "schemas");
@@ -327,6 +329,7 @@ describe('no file claims a tool is "injected ... at dispatch" (the false promise
   const scanned = [
     WORKFLOW_PATH,
     README_PATH,
+    REFERENCE_PATH,
     CONTRACTS_PATH,
     ...agentFiles,
     ...srcFiles,
@@ -343,6 +346,7 @@ describe('no file claims a tool is "injected ... at dispatch" (the false promise
 
   it("scanned at least one file from every widened location (sanity — not vacuous)", () => {
     expect(existsSync(README_PATH)).toBe(true);
+    expect(existsSync(REFERENCE_PATH)).toBe(true);
     expect(existsSync(CONTRACTS_PATH)).toBe(true);
     expect(existsSync(WORKFLOW_PATH)).toBe(true);
     expect(skillFiles.length).toBeGreaterThan(0);
@@ -378,7 +382,7 @@ describe('no file claims a tool is "injected ... at dispatch" (the false promise
 
     const affirmativeFalseClaims: { label: string; text: string }[] = [
       {
-        label: "the historical ux-reviewer.md promise (quoted in docs/local-first-v3-plan.md:401)",
+        label: "the historical ux-reviewer.md promise (quoted in docs/internal/local-first-v3-plan.md:401)",
         text: "The orchestrator injects the concrete browser/MCP tool at dispatch time.",
       },
       {

@@ -6,8 +6,7 @@
 //
 // Repo names are fictional: "quillbase" (security + design lanes, both on,
 // all entries current) and "novudesk" (security on, all current; design
-// disabled) — 3 active lanes total. Registry ids that mirrored the
-// prototype's private repo name are renamed BH-* -> QB-*.
+// disabled) — 3 active lanes total. quillbase registry ids use the QB-* prefix.
 import type { DashboardInput } from "./dashboard-run.js";
 import type { CostRecord, DailyMetrics, RegistryEntry, RunMetrics } from "./types.js";
 

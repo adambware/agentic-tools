@@ -12,7 +12,7 @@
 # ---------------------------------------------------------------------------
 
 pack_format: 1               # Pack schema version (integer). Bumped independently of the
-                             #   plugin's semver; gates engine migrations. Leave as-is.
+                             #   plugin's semver; reserved for future migrations. Leave as-is.
 
 # ---- IMPORTANT: hand-edit this file for CONFIGURATION (project, repos, stack_adapter,
 # allowlist, linear, cadences, K). Do NOT hand-edit engine-managed fields tagged (auto)
