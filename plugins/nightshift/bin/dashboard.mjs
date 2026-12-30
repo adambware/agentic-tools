@@ -7581,6 +7581,8 @@ function validateCandidateFinding(x) {
   if ((x.severity === "critical" || x.severity === "high") && x.needs_human_verification !== true)
     errors.push("finding: critical/high requires needs_human_verification=true");
   if (x.anchor !== void 0) reqEnum(x, "anchor", ANCHORS, errors, "finding");
+  if (x.evidence !== void 0 && x.evidence !== null && typeof x.evidence !== "string")
+    errors.push("finding: evidence must be a string when present");
   return finish(errors);
 }
 function validateFinding(x) {
@@ -7969,6 +7971,10 @@ function foldFindings(findings) {
   const byKey = /* @__PURE__ */ new Map();
   for (const f of findings) byKey.set(dedupeKeyString(f.dedupe_key), f);
   return byKey;
+}
+function evidenceOf(f) {
+  const e = f.evidence;
+  return typeof e === "string" && e !== "" ? e : void 0;
 }
 function openFindings(metricsDir) {
   return [...foldFindings(readAllFindings(metricsDir)).values()].filter(isOpen);
@@ -8968,10 +8974,11 @@ function loadRepo(cfg, opsHome, today) {
     return li;
   });
   const findings = openFindings(metricsDir).map((f) => {
-    const evidence = f.evidence;
+    const evidence = evidenceOf(f);
     const evidencePath = evidence ? isAbsolute2(evidence) ? evidence : join5(opsHome, evidence) : void 0;
     return {
       ...f,
+      evidence,
       repo: repoName(cfg),
       lane: lanesByEntryOwner.get(f.dedupe_key.surface) ?? (f.anchor ? "design" : "security"),
       title: f.dedupe_key.symptom,

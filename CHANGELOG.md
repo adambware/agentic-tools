@@ -38,6 +38,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - **plan-critique 1.0.6:** the hook command is quoted, so it works when the plugin path contains a space.
+- **nightshift 3.0.1: a refuter can no longer change what gets logged.** A critical finding that the first refuter handed back as medium skipped the second check and was logged as medium. The engine now logs the finding as the reviewer proposed it, and takes only a lower `confidence` or `needs_human_verification` turned on from a refuter. A returned finding that matches nothing proposed stops the run with exit 2.
+- **nightshift 3.0.1: a finding whose `evidence` is not text no longer breaks the dashboard.** Validation now rejects it, and the dashboard and `bin/retain` skip one that is already stored.
 - **nightshift: change detection diffs from the reviewed sha, not a date.** `git rev-list -1 --before=<last_reviewed>T23:59:59 HEAD` made any commit landing later on the same day as a review its own baseline, so its changes never reached `change_flag` until the surface went stale on age alone (up to 90 days for a low-weight vector). Registry entries now carry an engine-managed `last_reviewed_sha`, stamped by `bin/record` from `run.json.pack_sha` (left untouched when the run had no git), and `bin/select` / `bin/due` diff `<sha>..HEAD` directly. The date baseline remains only as a fallback for entries recorded before this field existed or a sha that no longer resolves (shallow clone, rewritten history). The sha comes from a registry committed in the reviewed repo, so anything that is not hex is refused both by `validate` and by the git runner itself: a value like `--output=<path>` would otherwise be parsed by `git diff` as an option.
 
 ## [loops 0.8.0] - 2026-11-12

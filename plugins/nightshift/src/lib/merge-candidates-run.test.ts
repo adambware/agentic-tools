@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync, symlinkSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runMergeCandidates } from "./merge-candidates-run.js";
+import { runTier2Gate } from "./tier2-gate-run.js";
 import { buildRunMeta } from "./run-meta-build.js";
 import { runRecord } from "./record-run.js";
 import { readJson, readYaml } from "./io.js";
@@ -628,5 +629,91 @@ describe("§9.16 end-to-end: a crashed reviewer leaves its registry entry stale"
     expect(crashed.status).toBeUndefined();
     // ...and the five that did complete carry a status the dashboard can read.
     expect(stamped.every((e) => e.status === "open-findings")).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A refuter decides which candidates survive, not what they say
+// ---------------------------------------------------------------------------
+
+describe("runMergeCandidates: a refuter cannot rewrite a finding", () => {
+  /** Merge one surface and return the run-level candidates.json. */
+  function mergeOne(proposed: unknown[], survivors: unknown[]): CandidateFinding[] {
+    writeSurfaces(["s1"]);
+    writeSurfaceDir("s1", { proposed, survivors });
+    merge();
+    return readJson<CandidateFinding[]>(join(runDir, "candidates.json"))!;
+  }
+  const medium = (over: Partial<CandidateFinding> = {}): CandidateFinding => ({
+    ...cand("s1"),
+    severity: "medium",
+    needs_human_verification: false,
+    ...over,
+  });
+
+  it("a critical returned as medium stays critical and is still gated", () => {
+    const out = mergeOne([cand("s1")], [medium()]);
+    expect(out).toEqual([cand("s1")]);
+    expect(runTier2Gate({ runDir }).gatedSurfaces).toEqual(["s1"]);
+  });
+
+  it("a low confidence returned as high stays low and is still gated", () => {
+    const out = mergeOne([medium({ confidence: "low" })], [medium({ confidence: "high" })]);
+    expect(out[0]!.confidence).toBe("low");
+    expect(runTier2Gate({ runDir }).gatedCount).toBe(1);
+  });
+
+  it("ignores edited, added and removed fields", () => {
+    const given = { ...cand("s1"), location: "a.rb:1", evidence: "shot.png" };
+    const { evidence: _evidence, ...rest } = given;
+    const out = mergeOne([given], [{ ...rest, location: "b.rb:9", asvs_ref: "V1" }]);
+    expect(out).toEqual([given]);
+  });
+
+  it("accepts a lower confidence and needs_human_verification turned on", () => {
+    const out = mergeOne([medium()], [medium({ confidence: "medium", needs_human_verification: true })]);
+    expect(out).toEqual([medium({ confidence: "medium", needs_human_verification: true })]);
+  });
+
+  it("ignores needs_human_verification turned off and an unknown confidence", () => {
+    const out = mergeOne(
+      [cand("s1")],
+      [{ ...cand("s1"), needs_human_verification: false, confidence: "none" }],
+    );
+    expect(out).toEqual([cand("s1")]);
+  });
+
+  it("keeps the highest severity when one of two same-key candidates survives", () => {
+    const out = mergeOne([medium(), cand("s1")], [medium()]);
+    expect(out).toEqual([cand("s1")]);
+  });
+
+  it("keeps the lowest confidence when same-key candidates tie on severity", () => {
+    const out = mergeOne([medium(), medium({ confidence: "low" })], [medium()]);
+    expect(out.map((c) => c.confidence)).toEqual(["low"]);
+  });
+
+  it("emits the highest severity last in a shared key, whatever order the refuter wrote", () => {
+    // The findings log folds last-write-wins per key, so the last one is what shows.
+    for (const survivors of [
+      [medium(), cand("s1")],
+      [cand("s1"), medium()],
+    ]) {
+      const out = mergeOne([cand("s1"), medium()], survivors);
+      expect(out.map((c) => c.severity)).toEqual(["medium", "critical"]);
+    }
+  });
+
+  it.each([
+    ["matches nothing proposed", [cand("s1", "other")], /does not match any proposed candidate/],
+    ["appears more often than proposed", [cand("s1"), cand("s1")], /\[1\] .*does not match any proposed/],
+    [
+      "has a malformed dedupe_key",
+      [{ ...cand("s1"), dedupe_key: { surface: "s1", symptom: 3 } }],
+      /has no well-formed dedupe_key/,
+    ],
+  ])("throws, writing nothing, when a survivor %s", (_name, survivors, message) => {
+    expect(() => mergeOne([cand("s1")], survivors)).toThrow(message);
+    expectNoOutputs();
   });
 });

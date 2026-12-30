@@ -7451,6 +7451,10 @@ function foldFindings(findings) {
   for (const f of findings) byKey.set(dedupeKeyString(f.dedupe_key), f);
   return byKey;
 }
+function evidenceOf(f) {
+  const e = f.evidence;
+  return typeof e === "string" && e !== "" ? e : void 0;
+}
 
 // src/lib/prune.ts
 import { existsSync as existsSync3, lstatSync, readdirSync as readdirSync2, rmdirSync, rmSync } from "node:fs";
@@ -7547,9 +7551,10 @@ function openEvidenceRetainSet(metricsDir, opts) {
   );
   const out = /* @__PURE__ */ new Set();
   for (const f of allLines) {
-    if (!f.evidence) continue;
+    const evidence = evidenceOf(f);
+    if (evidence === void 0) continue;
     if (!openKeys.has(dedupeKeyString(f.dedupe_key))) continue;
-    addRetainForms(out, f.evidence, evidenceDirName);
+    addRetainForms(out, evidence, evidenceDirName);
   }
   return out;
 }
@@ -7595,11 +7600,12 @@ function openEvidenceValues(metricsDir) {
   const out = [];
   const seen = /* @__PURE__ */ new Set();
   for (const f of all) {
-    if (!f.evidence) continue;
+    const evidence = evidenceOf(f);
+    if (evidence === void 0) continue;
     if (!openKeys.has(dedupeKeyString(f.dedupe_key))) continue;
-    if (seen.has(f.evidence)) continue;
-    seen.add(f.evidence);
-    out.push(f.evidence);
+    if (seen.has(evidence)) continue;
+    seen.add(evidence);
+    out.push(evidence);
   }
   return out;
 }

@@ -105,6 +105,19 @@ describe("bin/merge-candidates argv exit-2 paths", () => {
     }
   });
 
+  it("exits 2 when a survivor matches no proposed candidate, and writes no run-level output", () => {
+    writeSurfaces(["s1"]);
+    writeSurfaceDir("s1");
+    writeFileSync(
+      join(runDir, "surfaces", "s1", "candidates.json"),
+      JSON.stringify([{ ...(cand("s1") as object), dedupe_key: { surface: "s1", symptom: "new", root_cause: "rc" } }]),
+    );
+    const { code, stderr } = runCli(["--run-dir", runDir]);
+    expect(code).toBe(2);
+    expect(stderr).toMatch(/does not match any proposed candidate/);
+    expect(existsSync(join(runDir, "candidates.json"))).toBe(false);
+  });
+
   it("exits 2 on an unsafe surface id", () => {
     writeSurfaces(["../escape"]);
     const { code, stderr } = runCli(["--run-dir", runDir]);

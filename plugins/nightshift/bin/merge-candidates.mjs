@@ -7532,6 +7532,8 @@ function validateCandidateFinding(x) {
   if ((x.severity === "critical" || x.severity === "high") && x.needs_human_verification !== true)
     errors.push("finding: critical/high requires needs_human_verification=true");
   if (x.anchor !== void 0) reqEnum(x, "anchor", ANCHORS, errors, "finding");
+  if (x.evidence !== void 0 && x.evidence !== null && typeof x.evidence !== "string")
+    errors.push("finding: evidence must be a string when present");
   return finish(errors);
 }
 function validateFinding(x) {
@@ -7664,6 +7666,76 @@ var VALIDATORS = {
   "cost-record": validateCostRecord
 };
 var SCHEMA_NAMES = Object.keys(VALIDATORS);
+
+// src/lib/dedupekey.ts
+function dedupeKeyString(k) {
+  return JSON.stringify([k.surface, k.symptom, k.root_cause]);
+}
+
+// src/lib/refuter-output.ts
+var SEVERITY_ORDER = ["critical", "high", "medium", "low"];
+var CONFIDENCE_ORDER = ["low", "medium", "high"];
+function candidateKey(x) {
+  if (typeof x !== "object" || x === null || Array.isArray(x)) return null;
+  const dk = x.dedupe_key;
+  if (typeof dk !== "object" || dk === null || Array.isArray(dk)) return null;
+  const { surface, symptom, root_cause } = dk;
+  if (typeof surface !== "string" || typeof symptom !== "string" || typeof root_cause !== "string")
+    return null;
+  return dedupeKeyString({ surface, symptom, root_cause });
+}
+function rank(order, value) {
+  const i = order.indexOf(value);
+  return i === -1 ? order.length : i;
+}
+function byCaution(a, b) {
+  return rank(SEVERITY_ORDER, a.severity) - rank(SEVERITY_ORDER, b.severity) || rank(CONFIDENCE_ORDER, a.confidence) - rank(CONFIDENCE_ORDER, b.confidence);
+}
+function acceptEdits(given, returned) {
+  const out = { ...given };
+  const before = CONFIDENCE_ORDER.indexOf(given.confidence);
+  const after = CONFIDENCE_ORDER.indexOf(returned.confidence);
+  if (after !== -1 && after < before) out.confidence = returned.confidence;
+  if (given.needs_human_verification === false && returned.needs_human_verification === true)
+    out.needs_human_verification = true;
+  return out;
+}
+function reconcileSurvivors(given, survivors, labels) {
+  const givenByKey = /* @__PURE__ */ new Map();
+  for (const g of given) {
+    const k = candidateKey(g);
+    if (k === null) continue;
+    const group = givenByKey.get(k);
+    if (group === void 0) givenByKey.set(k, [g]);
+    else group.push(g);
+  }
+  const indexesByKey = /* @__PURE__ */ new Map();
+  survivors.forEach((s, i) => {
+    const k = candidateKey(s);
+    if (k === null) {
+      throw new Error(
+        `${labels.survivor(i)} has no well-formed dedupe_key {surface, symptom, root_cause}`
+      );
+    }
+    const indexes = indexesByKey.get(k) ?? [];
+    if (indexes.length >= (givenByKey.get(k)?.length ?? 0)) {
+      throw new Error(
+        `${labels.survivor(i)} dedupe_key ${k} does not match any ${labels.given}: the ${labels.refuter} must only remove candidates, never substitute them`
+      );
+    }
+    indexes.push(i);
+    indexesByKey.set(k, indexes);
+  });
+  const out = new Array(survivors.length);
+  for (const [k, indexes] of indexesByKey) {
+    const kept = [...givenByKey.get(k)].sort(byCaution);
+    const returned = indexes.map((i) => survivors[i]).sort(byCaution);
+    returned.forEach((r, n) => {
+      out[indexes[indexes.length - 1 - n]] = acceptEdits(kept[n], r);
+    });
+  }
+  return out;
+}
 
 // src/lib/contain.ts
 import { existsSync as existsSync2, lstatSync, realpathSync } from "node:fs";
@@ -7844,7 +7916,13 @@ function runMergeCandidates(opts) {
       }
     });
     proposed.push(...proposedRaw);
-    survivors.push(...survivorsRaw);
+    survivors.push(
+      ...reconcileSurvivors(proposedRaw, survivorsRaw, {
+        survivor: (i) => `surfaces/${sid}/candidates.json [${i}]`,
+        given: "proposed candidate",
+        refuter: "Tier-1 refuter"
+      })
+    );
     merged.push(sid);
   }
   writeJson(join2(opts.runDir, "reviewed.json"), reviewed);

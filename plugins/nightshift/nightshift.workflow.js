@@ -170,8 +170,9 @@ for (const chunk of args.surface_chunks) {
           `re-derive each candidate in ${RUN}/surfaces/${s.id}/candidates.proposed.json from the surface ` +
           `itself, by the method your agent instructions for this lane define, and try to REFUTE ` +
           `it. Write ${RUN}/surfaces/${s.id}/candidates.json containing only the candidates that survive, ` +
-          `byte-identical per surviving candidate (never edit dedupe_key — the engine enforces remove-only ` +
-          `identity and aborts on substitution); an empty array if none survive — no Tier-1 refute means no ` +
+          `byte-identical per surviving candidate except you may lower confidence and may set ` +
+          `needs_human_verification true (the engine ignores every other edit; never edit dedupe_key — it ` +
+          `enforces remove-only identity and aborts on substitution); an empty array if none survive — no Tier-1 refute means no ` +
           `finding may be logged. Return only "DONE" or a one-line error.`,
         { label: `refute:${s.id}`, phase: "review", agentType: args.agents.refuter_tier1 },
       ),

@@ -38,9 +38,10 @@ is no separate verdict field.
 
 - **Survive** — the finding holds up under your deeper independent re-read. Include it
   in the output array, byte-identical to its pending form, except you may **lower**
-  `confidence` with a reason if your independent read warrants it, and if `severity`
+  `confidence` if your independent read warrants it, and if `severity`
   is `critical`/`high` you **must** set `needs_human_verification: true` (correct it
-  if it was omitted upstream). **Never edit `dedupe_key`** — the engine enforces
+  if it was omitted upstream). The engine takes only those two edits from you: it logs
+  every other field, `severity` included, as it was given to you. **Never edit `dedupe_key`** — the engine enforces
   remove-only identity by canonical `dedupe_key`, and any substitution (a survivor
   whose `dedupe_key` doesn't match a pending candidate) aborts the run.
 - **Drop** — your deeper re-read refuted it: unreachable path / impossible-or-non-

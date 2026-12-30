@@ -506,6 +506,34 @@ describe("retainLogs", () => {
   });
 });
 
+describe("a stored row whose evidence is not a string", () => {
+  it("is skipped; other evidence is still copied and kept", () => {
+    const l = makeLayout();
+    writeRunFile(l.runDir, "surfaces/s2/evidence/good.png", "good");
+    [[], 7, { a: 1 }].forEach((evidence, i) =>
+      writeFinding(
+        l.metricsDir,
+        baseFinding({
+          dedupe_key: { surface: "s1", symptom: `bad-${i}`, root_cause: "y" },
+          evidence: evidence as unknown as string,
+        }),
+      ),
+    );
+    writeFinding(
+      l.metricsDir,
+      baseFinding({
+        dedupe_key: { surface: "s2", symptom: "x", root_cause: "y" },
+        evidence: "surfaces/s2/evidence/good.png",
+      }),
+    );
+
+    expect(openEvidenceValues(l.metricsDir)).toEqual(["surfaces/s2/evidence/good.png"]);
+    const res = retainEvidence(l);
+    expect(res.copied).toHaveLength(1);
+    expect(existsSync(join(l.evidenceRoot, res.copied[0]!.stored))).toBe(true);
+  });
+});
+
 // ---------------------------------------------------------------------------
 // evidenceBytes
 // ---------------------------------------------------------------------------

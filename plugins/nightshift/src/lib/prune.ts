@@ -19,7 +19,7 @@
 import { existsSync, lstatSync, readdirSync, rmdirSync, rmSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { dedupeKeyString, isOpen } from "./dedupekey.js";
-import { foldFindings, readAllFindings } from "./findings-store.js";
+import { evidenceOf, foldFindings, readAllFindings } from "./findings-store.js";
 
 export type PrunePolicy =
   | { kind: "time"; keep: number; maxAgeDays: number }
@@ -218,9 +218,10 @@ export function openEvidenceRetainSet(
 
   const out = new Set<string>();
   for (const f of allLines) {
-    if (!f.evidence) continue;
+    const evidence = evidenceOf(f);
+    if (evidence === undefined) continue;
     if (!openKeys.has(dedupeKeyString(f.dedupe_key))) continue;
-    addRetainForms(out, f.evidence, evidenceDirName);
+    addRetainForms(out, evidence, evidenceDirName);
   }
   return out;
 }
