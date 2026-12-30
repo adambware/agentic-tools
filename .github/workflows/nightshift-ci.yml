@@ -2,8 +2,9 @@ name: nightshift-ci
 
 # Positive CI gate for the nightshift plugin. This REPLACES the deleted
 # assurance-engine-no-leak.yml denylist grep. Instead of policing a blocklist of
-# real-looking strings, we assert positive properties: the plugin validates, its
+# real-looking strings, we assert positive properties: the plugin's
 # manifests/metrics parse, and every example is fully fictional by construction.
+# `claude plugin validate` runs for every plugin in test.yml.
 on:
   pull_request:
     paths:
@@ -57,28 +58,7 @@ jobs:
       - name: install PyYAML
         run: python3 -m pip install --quiet pyyaml
 
-      # (1) Plugin validation via the claude CLI — strict promotes warnings to
-      #     errors. DEGRADED FALLBACK: if the CLI can't be installed or run, log a
-      #     warning and continue to steps 2-3 (still strictly better than the old
-      #     denylist). Never hard-fail the whole job on CLI absence.
-      - name: install claude CLI
-        run: |
-          set -euo pipefail
-          if ! command -v npm >/dev/null 2>&1; then
-            echo "::error::npm not available — cannot install claude CLI"
-            exit 1
-          fi
-          npm install -g @anthropic-ai/claude-code
-
-      - name: claude plugin validate
-        run: |
-          set -euo pipefail
-          if ! command -v claude >/dev/null 2>&1; then
-            echo "::warning::claude CLI not found after install — skipping validate"
-            exit 0
-          fi
-          echo "Running strict plugin validate..."
-          claude plugin validate ./plugins/nightshift --strict
+      # (1) Plugin validation runs in test.yml (validate-plugins), with a pinned CLI.
 
       # (2) Structural lint (NOT a JSON-Schema validator — none exists yet, see
       #     open-decision #4). Assert required files exist and that every *.yml and

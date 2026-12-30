@@ -184,7 +184,7 @@ sentinel behavior and how to pause it.
   - Gate, on run 5 (`…T204957Z`, $5.93): cost line captured (`status: ok`, `source:
     cli-json`); dashboard regenerated and opened; run dir cleaned; `selected: 2,
     reviewed: 1, findings_created: 6, confirmed: 5, rejected_tier2: 1`; **only
-    BEAR-SEC-02 stamped** (`last_reviewed: 2026-08-23`) while the surface whose refuter
+    SEC-02 stamped** (`last_reviewed: 2026-08-23`) while the surface whose refuter
     did not finish stayed at its old date — the partial-fan-out contract (§9.16) holding
     on real durable state, verified by independent readers and adversarial refuters that
     read the metrics and the registry rather than the launcher's summary.
@@ -271,7 +271,7 @@ things the run itself reported as fine.
   noise, so it costs nothing in the normal case. Status still gates on `is_error` alone;
   this changes the amount, never the verdict.
 
-What the pass **confirmed**, from the bytes: exactly one registry hunk, on BEAR-SEC-02
+What the pass **confirmed**, from the bytes: exactly one registry hunk, on SEC-02
 only, attributable to this run by mtime; five cost rows, five distinct run ids, no
 duplicates; all five findings bound to the one stamped surface, none to the unreviewed one.
 

@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- MIT `LICENSE` at the repo root, and author, license, homepage and repository in every plugin manifest.
+- `CONTRIBUTING.md`, with the plugin template and folder layout that used to be in the README.
+- CI: a `validate-plugins` job runs `claude plugin validate --strict` on the marketplace and every plugin,
+  with a pinned CLI version. It replaces the unpinned nightshift-only step.
 - **nightshift: non-gating planted-vuln eval (T14).** FPR only sees false positives, so a
   reviewer change that starts *missing* real issues reads as an improvement. The new
   `examples/novudesk/eval/` pairs a small NovuDesk target (4 planted, unambiguous
@@ -22,8 +26,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   directory that holds several runs' `candidates.tier2.json`, or one beside logged
   findings, exits 2 rather than counting failed runs and pre-dedupe candidates.
 
+### Changed
+
+- README rewritten around what each plugin does, grouped by how ready it is. loops and nightshift are
+  labelled experiments.
+- To-dos moved into `plugins/loops/TODOS.md`, `plugins/nightshift/TODOS.md` and
+  `plugins/onboardme/TODOS.md`. The root `TODOS.md` is now an index.
+- `.gitignore` no longer lists the nightshift planning docs, which were tracked and public anyway.
+
 ### Fixed
 
+- **plan-critique 1.0.6:** the hook command is quoted, so it works when the plugin path contains a space.
 - **nightshift: change detection diffs from the reviewed sha, not a date.** `git rev-list -1 --before=<last_reviewed>T23:59:59 HEAD` made any commit landing later on the same day as a review its own baseline, so its changes never reached `change_flag` until the surface went stale on age alone (up to 90 days for a low-weight vector). Registry entries now carry an engine-managed `last_reviewed_sha`, stamped by `bin/record` from `run.json.pack_sha` (left untouched when the run had no git), and `bin/select` / `bin/due` diff `<sha>..HEAD` directly. The date baseline remains only as a fallback for entries recorded before this field existed or a sha that no longer resolves (shallow clone, rewritten history). The sha comes from a registry committed in the reviewed repo, so anything that is not hex is refused both by `validate` and by the git runner itself: a value like `--output=<path>` would otherwise be parsed by `git diff` as an option.
 
 ## [loops 0.8.0] - 2026-11-12
@@ -546,7 +559,7 @@ network. (v3 sessions A2 + A6; the 3.0.0 release cuts after A7.)
 ### Changed
 
 - Plugin renamed from `assurance-engine` to `nightshift`; skill commands are colon-namespaced (`/nightshift:security`, `/nightshift:design`, etc.).
-- Example pack genericized from the private BearHost project to the fully fictional NovuDesk.
+- Example pack genericized from a private project to the fully fictional NovuDesk.
 - Two-stage refuter replaces the single second-reviewer pass; `rejected_by_2nd_reviewer` field retired in favour of split `rejected_tier1` / `rejected_tier2`.
 - `design` lane cadence default changed from `weekly` to `off` in the template manifest; design requires explicit opt-in during onboarding.
 

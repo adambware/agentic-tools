@@ -1,5 +1,7 @@
 # loops
 
+**Status: experiment.** Works for the author's own projects; expect rough edges.
+
 Measure how your engineering loops actually run, so loop rules are kept or dropped against
 measured history instead of impressions.
 

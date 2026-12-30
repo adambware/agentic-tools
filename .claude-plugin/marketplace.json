@@ -1,10 +1,10 @@
 {
   "name": "agentic-tools",
   "owner": {
-    "name": "adambware"
+    "name": "Adam Boulware"
   },
   "metadata": {
-    "description": "A collection of agentic AI tools: hooks, skills, and agents for Claude Code"
+    "description": "Claude Code plugins that take a second look at an agent's work: its plans, its code and its tests."
   },
   "plugins": [
     {

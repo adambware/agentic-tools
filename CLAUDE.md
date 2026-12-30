@@ -18,11 +18,17 @@ This repository is a Claude Code plugin marketplace. Each plugin lives in `plugi
 
 1. Create `plugins/<name>/` with the appropriate structure
 2. Add an entry to `.claude-plugin/marketplace.json`
-3. See the top-level README.md for the full template
+3. See `CONTRIBUTING.md` for the full template
 
 ## Testing
 
-Run `bash tests/dev-doctor-test.sh` before shipping plugin changes.
+Run `bash tests/dev-doctor-test.sh` before shipping plugin changes, and validate
+the marketplace and each plugin you touched:
+
+```bash
+claude plugin validate . --strict
+claude plugin validate plugins/<name> --strict
+```
 
 For changes under `plugins/loops`, also run
 `(cd plugins/loops && npm ci && npm run check)` (typecheck, vitest, and the

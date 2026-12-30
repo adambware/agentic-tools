@@ -1,5 +1,11 @@
 {
   "name": "ab-code-review",
   "version": "1.0.4",
-  "description": "Parallel code review — spawns Opus + Codex to review your branch diff against main"
+  "description": "Parallel code review — spawns Opus + Codex to review your branch diff against main",
+  "author": {
+    "name": "Adam Boulware"
+  },
+  "homepage": "https://github.com/adambware/agentic-tools",
+  "repository": "https://github.com/adambware/agentic-tools",
+  "license": "MIT"
 }
