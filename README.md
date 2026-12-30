@@ -1,10 +1,6 @@
-# Adam Does Agentic Tools
+# agentic-tools
 
-Adam's Claude Code plugin marketplace — a collection of hooks, skills, and agents you can install.
-
-Currently focused on using Claude and Codex in parallel to critique plans and PRs.
-
-More orchestration patterns and plugin types to come!
+Claude Code plugins that take a second look at an agent's work: its plans, its code and its tests.
 
 ## Quick Start
 
@@ -13,62 +9,44 @@ More orchestration patterns and plugin types to come!
 /plugin marketplace add adambware/agentic-tools
 
 # Install a plugin into your current project
-/plugin install plan-critique@agentic-tools
+/plugin install pr-test-reviewer@agentic-tools
 ```
 
-## Available Plugins
+## Ready to use
 
-| Plugin | Type | Description |
-|--------|------|-------------|
-| [plan-critique](plugins/plan-critique/) | Hook | Parallel critique system — spawns Opus + Codex reviewers for plan files |
-| [ab-code-review](plugins/ab-code-review/) | Skill | Parallel code review — spawns Opus + Codex to review your branch diff |
-| [onboardme](plugins/onboardme/) | Skill | Onboarding one-pager — traces one real request to make a codebase picturable in ~3 minutes |
-| [nightshift](plugins/nightshift/) | Skills + Agents | Budget-aware, two-lane assurance loop — `/nightshift:security` (security + mandatory refuter) and `/nightshift:design` (UX) — keeping security surfaces and user flows fresh and refuted; onboard any repo as a `.nightshift/` pack |
-| [pr-test-reviewer](plugins/pr-test-reviewer/) | Skill | Test-focused PR review — grades tests present, flags testability changes, suggests highest-value missing tests |
-| [test-plan-explorer](plugins/test-plan-explorer/) | Skill | Risk-prioritized test plan for under-tested code — decides what is worth testing and why before tests are written |
-| [loops](plugins/loops/) | CLI | `loops zone` (risk-zone triage of a change against a repo's `risk-zones.md`), `loops env-check` (a repo's `.loops/env-check.toml` environment checks, with a POSIX wrapper template and a composite GitHub Action that runs `env-check --static --require-checks` in CI) and `loop-metrics` — appends one deduped baseline row of Workflow, session and gstack review-lens metrics (plus, with a private repo config, per-repo merged PRs, escape proxy and tokens per PR via `gh`) to `~/.claude/metrics/loops.jsonl`, so loop rules are kept or dropped against measured history |
-| [dev-doctor](plugins/dev-doctor/) | Skill | Read-only local environment preflight — runtimes, Docker/Compose, env files, ports, volumes, and worktrees, reported before any local command runs |
-| [ship-lean](plugins/ship-lean/) | Hook + Agent | Lean overlay for gstack's `/ship` — moves Step 9/11 reviews into a read-only parallel Workflow over an out-of-repo patch, hardens the push gate to fail toward not pushing; `SKILL.md` stays authoritative |
+| Plugin | What it does |
+|---|---|
+| [`pr-test-reviewer`](plugins/pr-test-reviewer/) | Reviews the tests in a pull request: grades what is there and names the few missing tests worth adding. |
+| [`test-plan-explorer`](plugins/test-plan-explorer/) | Writes a risk-ranked test plan for under-tested code before any test is written. |
 
-## Changelog & Roadmap
+## In progress
 
-- [CHANGELOG.md](CHANGELOG.md) — version history and release notes
-- [TODOS.md](TODOS.md) — open work items and deferred decisions
-- [TESTING.md](TESTING.md) — how to run the shell test suite and the loops TypeScript suite, and what new plugins must cover
+| Plugin | What it does |
+|---|---|
+| [`plan-critique`](plugins/plan-critique/) | Sends a finished plan to two reviewers, Claude and Codex, before you approve it. |
+| [`ab-code-review`](plugins/ab-code-review/) | Two-model review of your branch. |
 
-## Creating a New Plugin
+These two are being merged into one plugin. Known issues are being fixed as part of the merge.
 
-1. Create `plugins/<name>/`
-2. Add `.claude-plugin/plugin.json`:
-   ```json
-   {
-     "name": "<name>",
-     "version": "1.0.0",
-     "description": "What it does"
-   }
-   ```
-3. Add your components:
-   - Hooks: `hooks/hooks.json`
-   - Skills: `skills/<skill-name>/SKILL.md`
-   - MCP servers: `.mcp.json`
-4. Add an entry to `.claude-plugin/marketplace.json`
-5. Add a `README.md` with install instructions
+## Experiments
 
-## Structure
+| Plugin | What it does |
+|---|---|
+| [`loops`](plugins/loops/) | Three command-line tools: `env-check` catches mismatched tool versions across a repo, `zone` rates how risky a change is, and `loop-metrics` tracks how agent sessions go over time. |
+| [`nightshift`](plugins/nightshift/) | Reviews a codebase for security and user-experience problems, and has a second agent try to disprove every finding before it is recorded. |
 
-```
-agentic-tools/
-├── .claude-plugin/
-│   └── marketplace.json        # Plugin registry
-├── plugins/
-│   └── <plugin-name>/
-│       ├── .claude-plugin/
-│       │   └── plugin.json     # Plugin metadata
-│       ├── hooks/hooks.json    # Hook definitions (if any)
-│       ├── skills/             # Skill definitions (if any)
-│       ├── .mcp.json           # MCP servers (if any)
-│       └── README.md
-├── CLAUDE.md
-├── TESTING.md
-└── README.md
-```
+## Small extras
+
+| Plugin | What it does |
+|---|---|
+| [`onboardme`](plugins/onboardme/) | One-page tour of an unfamiliar codebase, built by tracing one real request. |
+| [`dev-doctor`](plugins/dev-doctor/) | Read-only check of your local development environment. |
+| [`ship-lean`](plugins/ship-lean/) | Add-on for gstack's `/ship`. Does nothing without gstack. |
+
+## More
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to add a plugin
+- [TESTING.md](TESTING.md): how to run the tests
+- [CHANGELOG.md](CHANGELOG.md): what changed
+- [TODOS.md](TODOS.md): open work, by plugin
+- [LICENSE](LICENSE): MIT

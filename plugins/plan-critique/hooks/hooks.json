@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hook.sh",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hook.sh\"",
             "timeout": 1200
           }
         ]

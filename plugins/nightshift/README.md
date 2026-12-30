@@ -1,5 +1,7 @@
 # Nightshift
 
+**Status: experiment.** Works for the author's own projects; expect rough edges.
+
 A budget-aware, two-lane review loop that keeps **security surfaces** and **user flows**
 continuously fresh, refuted, and visible — while humans keep roadmap, design, and remediation
 authority.

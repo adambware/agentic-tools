@@ -17,7 +17,15 @@ reporting. Tests write only to one per-run temporary directory under
 `${TMPDIR:-/tmp}`, removed on exit (set `KEEP_TMP=1` to keep it). CI runs every
 `tests/*-test.sh`.
 
-The `loops` plugin is TypeScript and has its own suite (CI runs it on Node 20):
+Validate the marketplace and every plugin manifest (needs the `claude` CLI; no
+sign-in required). CI runs the same loop with a pinned CLI version:
+
+```bash
+claude plugin validate . --strict
+for d in plugins/*/; do claude plugin validate "$d" --strict; done
+```
+
+The `loops` plugin is TypeScript and has its own suite (CI runs it on Node 24):
 
 ```bash
 (cd plugins/loops && npm ci && npm run check)
@@ -33,7 +41,7 @@ The `proc-macos` CI job also runs `src/lib/proc.test.ts` on `macos-latest`, sinc
 
 When adding a plugin:
 
-- Validate every JSON manifest with `jq empty`.
+- Validate every JSON manifest with `jq empty` and `claude plugin validate plugins/<name> --strict`.
 - Parse every shell script with `bash -n`.
 - Add at least one behavior test that runs the real script or hook.
 - Keep test dependencies minimal and document any new required tool here.
