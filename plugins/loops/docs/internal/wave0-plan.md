@@ -1,5 +1,7 @@
 # plugins/loops — Wave 0, slice 1 implementation plan
 
+> Historical, not maintained. For how the tools work today, see the [loops README](../../README.md).
+
 ## Appetite
 
 - Implementation: about 1 day.
