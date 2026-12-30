@@ -18,6 +18,9 @@ reporting. Tests write only to one per-run temporary directory under
 `${TMPDIR:-/tmp}`, removed on exit (set `KEEP_TMP=1` to keep it). CI runs every
 `tests/*-test.sh`.
 
+`tests/second-opinion-test.sh` runs the second-opinion hook and review script against stand-in `claude` and
+`codex` commands, so it never calls a model. CI also runs it on macOS, under bash 3.2.
+
 Validate the marketplace and every plugin manifest (needs the `claude` CLI; no
 sign-in required). CI runs the same loop with a pinned CLI version:
 
