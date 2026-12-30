@@ -25,7 +25,7 @@ claude plugin validate . --strict
 for d in plugins/*/; do claude plugin validate "$d" --strict; done
 ```
 
-The `loops` plugin is TypeScript and has its own suite (CI runs it on Node 20):
+The `loops` plugin is TypeScript and has its own suite (CI runs it on Node 24):
 
 ```bash
 (cd plugins/loops && npm ci && npm run check)

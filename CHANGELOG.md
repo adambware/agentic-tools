@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `CONTRIBUTING.md`, with the plugin template and folder layout that used to be in the README.
 - CI: a `validate-plugins` job runs `claude plugin validate --strict` on the marketplace and every plugin,
   with a pinned CLI version. It replaces the unpinned nightshift-only step.
+- CI runs on Node 24. Node 20 reached end of life in April 2026. The Node versions the plugins support are unchanged.
 - **nightshift: non-gating planted-vuln eval (T14).** FPR only sees false positives, so a
   reviewer change that starts *missing* real issues reads as an improvement. The new
   `examples/novudesk/eval/` pairs a small NovuDesk target (4 planted, unambiguous

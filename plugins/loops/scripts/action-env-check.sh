@@ -43,7 +43,7 @@ if [ ! -d "$wd" ]; then
   exit 2
 fi
 
-setup_node="add actions/setup-node (node-version: 20) before this step"
+setup_node="add actions/setup-node (node-version: 24) before this step"
 if ! command -v node >/dev/null 2>&1; then
   err "node is not on PATH; $setup_node"
   exit 2
