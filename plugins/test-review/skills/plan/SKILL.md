@@ -1,9 +1,9 @@
 ---
-name: test-plan-explorer
-description: Explore a region of under-tested or uncovered code and produce a risk-prioritized, reviewable test plan before any test code is written. Use this skill whenever the user wants to add test coverage, asks "what should I test here", points at a file/module/package with no or weak tests, says "this code is uncovered", "plan tests for X", "write tests for this legacy code", or is about to TDD against existing untested code. Also trigger when a coverage report shows gaps and the user wants to decide where to spend effort. Do NOT use this to grade tests inside a pull request — that is the pr-test-reviewer skill. This skill plans; it does not write the final test code (though it may write characterization probes to learn behavior).
+name: plan
+description: Explore a region of under-tested or uncovered code and produce a risk-prioritized, reviewable test plan before any test code is written. Use this skill whenever the user wants to add test coverage, asks "what should I test here", points at a file/module/package with no or weak tests, says "this code is uncovered", "plan tests for X", "write tests for this legacy code", or is about to TDD against existing untested code. Also trigger when a coverage report shows gaps and the user wants to decide where to spend effort. Do NOT use this to grade tests inside a pull request — that is the test-review:pr skill. This skill plans; it does not write the final test code (though it may write characterization probes to learn behavior).
 ---
 
-# Test Plan Explorer
+# Test Plan
 
 ## Intent
 
@@ -29,12 +29,13 @@ These shape every phase. Internalize them before starting.
 1. **Target region** — a file, module, package, or directory. If the user is vague ("add some tests"), ask them to name a region; a whole repo is not a valid scope for one plan.
 2. **Mode hint** (optional) — Mode tag: `char` or `spec` — set in Phase 1. If unknown, Phase 1 decides per-target.
 3. **Coverage data** (optional) — an existing coverage report narrows the region fast. If absent, do not block; infer from reading the code and the test directory.
-4. **Stack** — language(s) and test framework. Drives seam techniques and tooling. See `reference/language-tooling.md`.
-5. **Human availability** for ≤7 clarifying questions.
+4. **Stack** — language(s) and test framework. Drives seam techniques and tooling.
 
 ## Outputs
 
-A single `TEST_PLAN.md` written to the working directory, following the template at the end of this file. It contains:
+A single `TEST_PLAN.md` written to the working directory, following the template at the end of this file. If a `TEST_PLAN.md` is already there, do not overwrite it: ask whether to replace it or to write `TEST_PLAN-<region>.md` beside it. If you cannot ask, write beside it.
+
+The plan contains:
 
 1. **Scope & Mode** — what is in/out of scope, and the characterize-vs-specify decision per target.
 2. **Risk Triage Table** — every target ranked, including an explicit *won't-cover* list with rationale.
@@ -60,6 +61,8 @@ Mixing these silently is a classic mistake — a characterization test that pins
 
 To learn behavior in characterization mode, it is allowed (and encouraged) to write small throwaway **probes** — call the code with sample inputs, observe outputs, and record them. Probes inform the plan; they are not the final tests.
 
+Keep probes out of the user's tree. Write and run them in a temporary directory (`mktemp -d`); if the code can only be called from inside its own repo or package, copy the repo there and probe the copy. Probes use made-up inputs only: no network, no real data, no real credentials, no shared database or service. If a target cannot be probed under those limits, read it instead and record what you could not confirm under Open Questions. Delete the directory when the plan is done.
+
 **Stop-the-line if:** the target region contains more than 20 source files OR more than 2,000 lines of production code — ask the user to narrow it, or propose a sub-region to start with. Do not produce a shallow plan over a huge scope.
 
 ### Phase 2 — Risk triage
@@ -69,17 +72,17 @@ Rank every target. The goal is a defensible ordering, not a complete one.
 Score each target on two axes:
 
 - **Blast radius** — how bad is a silent failure here? Money, data integrity, security, and auth changes are high; a display formatter is low. Apply the **Beyoncé rule**: *if you'd be upset when it breaks silently, it needs a test.*
-- **Fragility** — how likely is it to break? Proxy this with **complexity × change-frequency** (Tornhill's behavioral code analysis). High cyclomatic complexity in a file that changes every sprint is where bugs are born; gnarly code nobody touches is low priority. Use `git log --follow -- <file>` to gauge churn when no other signal exists — recent, repeated commits to complex code mark it as fragile. Treat that as a heuristic, not a fixed threshold.
+- **Fragility** — how likely is it to break? Proxy this with **complexity × change-frequency** (Tornhill's behavioral code analysis). High cyclomatic complexity in a file that changes every sprint is where bugs are born; gnarly code nobody touches is low priority. Use `git log --follow -- <file>` to gauge churn when no other signal exists — recent, repeated commits to complex code mark it as fragile. Treat that as a heuristic, not a fixed threshold. Also look for what churn misses: open TODOs or issues naming this code, and unmerged branches that change it. A known open bug or a pending rewrite makes a target fragile however quiet its history is.
 
 Produce the **Risk Triage Table** with a tier per target: **P0 / P1 / P2 / Won't-cover**. The *won't-cover* list is mandatory and must have rationale — trivial getters, generated code, thin delegators, and dead code belong here. Stating what you skip is what makes the plan honest.
 
-**Pause after Phase 2.** Present the Risk Triage Table to the user and say: "Here is the triage — P0s are [X], P1s are [Y], Won't-cover are [Z] with rationale. Does this ordering look right before I continue to Seam Survey and Case Enumeration?" Proceed to Phase 3 only after the user confirms or adjusts. A wrong triage at this point makes all subsequent work land on the wrong targets.
+**Pause after Phase 2.** Present the Risk Triage Table to the user and say: "Here is the triage — P0s are [X], P1s are [Y], Won't-cover are [Z] with rationale. Does this ordering look right before I continue to Seam Survey and Case Enumeration?" Proceed to Phase 3 only after the user confirms or adjusts. If nobody can answer (a scheduled or headless run), carry on and say in the plan's Scope section that the triage was not confirmed. A wrong triage at this point makes all subsequent work land on the wrong targets.
 
 ### Phase 3 — Seam survey
 
 For each P0/P1 target, determine how a test gets *in*. A **seam** is a place where behavior can be substituted without editing the code at that point — a constructor parameter, an interface, an injectable clock, a function argument.
 
-Detect the stack from the target region's file extensions and build tooling. Read only the matching language section of `reference/language-tooling.md`; skip the rest.
+Detect the stack from the target region's file extensions and build tooling. Read only the matching section of `${CLAUDE_PLUGIN_ROOT}/reference/language-tooling.md` (for Vue or React, also its TypeScript section); if no section matches, read "Any other stack".
 
 For each target, record one of:
 
@@ -89,11 +92,9 @@ For each target, record one of:
 
 Prefer **fakes** (in-memory implementations you can assert state against) over **mocks** (which assert interactions and couple the test to *how* the code calls collaborators). Plan mocks only for true boundaries you don't own — third-party APIs, the system clock, the network.
 
-See `reference/language-tooling.md` for seam techniques per language.
-
 ### Phase 4 — Case enumeration
 
-For each P0/P1 target, derive concrete test cases. Do not improvise — apply technique systematically. See `reference/test-design-techniques.md` for the full catalog. The core four:
+For each P0/P1 target, derive concrete test cases. Do not improvise — apply technique systematically. Read `${CLAUDE_PLUGIN_ROOT}/reference/test-design-techniques.md` for the full catalog. The core four:
 
 - **Equivalence partitioning** — group inputs into classes that should behave alike; one case per class.
 - **Boundary-value analysis** — for every boundary, test at it, just below, just above. Off-by-one bugs live here. This is usually the highest-yield technique.
@@ -114,13 +115,15 @@ Write `TEST_PLAN.md` using the template below. For every planned test, specify:
 - **Mode** — Mode tag: `char` or `spec` — set in Phase 1.
 - **Fixtures / control** — what setup is needed, and how non-determinism is controlled (injected clock, seeded RNG, fixed fixture).
 
+If a planned test would fail today because of a known bug, say so beside it and plan to land it with the fix.
+
 Then write the **Testability Recommendations**, split into:
 - **Do first** — changes required before the P0 tests can be written at all (the minimal seams from Phase 3).
 - **Nice to have** — design improvements that would make the suite cleaner but aren't blocking.
 
 ### Phase 6 — Rubric pass
 
-Before finalizing, review the assembled plan against the quality rubric in `reference/grading-rubric.md`. Every planned test should plausibly satisfy all properties once written. Flag any test that can't — usually it means the target needs a Phase 3 refactor, or the test is doing too much and should be split. Revise the plan, don't just note the problem.
+Before finalizing, review the assembled plan against the quality rubric in `${CLAUDE_PLUGIN_ROOT}/reference/grading-rubric.md`; read it now. Every planned test should plausibly satisfy all properties once written. Flag any test that can't — usually it means the target needs a Phase 3 refactor, or the test is doing too much and should be split. Revise the plan, don't just note the problem.
 
 **Coverage adequacy check:** after the rubric pass, verify every P0 target has at least one test case per major behavioral branch from Phase 4 enumeration. A plan that passes the rubric while covering only the happy path is not adequate — add the error-path or boundary cases from Phase 4. Adequacy is about behavioral branches covered, not properties of individual tests.
 
@@ -171,9 +174,11 @@ For each P0/P1 target, a subsection:
 
 ## Reference files
 
-- `reference/test-design-techniques.md` — full catalog of case-derivation techniques (partitioning, boundary analysis, decision tables, state-transition testing, property-based testing). Read in Phase 4.
-- `reference/language-tooling.md` — seam-creation patterns and test/coverage/mutation tooling per language (Go, TypeScript/Vue, PHP/Laravel, Python). Read in Phase 3.
-- `reference/grading-rubric.md` — the test quality rubric. Read in Phase 6.
+Read each one when its phase starts, not before.
+
+- `${CLAUDE_PLUGIN_ROOT}/reference/language-tooling.md` — seam patterns and test, coverage and mutation tooling for Go, TypeScript, Vue, React, PHP/Laravel and Python, plus how to work in any other stack. Phase 3.
+- `${CLAUDE_PLUGIN_ROOT}/reference/test-design-techniques.md` — full catalog of case-derivation techniques (partitioning, boundary analysis, decision tables, state-transition testing, property-based testing). Phase 4.
+- `${CLAUDE_PLUGIN_ROOT}/reference/grading-rubric.md` — the test quality rubric. Phase 6.
 
 ## A note on scope discipline
 

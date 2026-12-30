@@ -1,6 +1,6 @@
 # Language Tooling & Seam Patterns
 
-Used in Phase 3 (Seam Survey). For each language: how to create a seam with the *smallest* refactor, and what test / coverage / mutation tooling to assume. Read only the section(s) matching the target's stack.
+For each stack: how to create a seam with the *smallest* refactor, and what test / coverage / mutation tooling to assume. Read only the section(s) matching the stack in front of you; if none does, use "Any other stack" near the end.
 
 A reminder on philosophy: prefer **fakes** (in-memory implementations, assert state) over **mocks** (assert interactions, couple to *how*). Mock only true boundaries you don't own.
 
@@ -23,21 +23,51 @@ A reminder on philosophy: prefer **fakes** (in-memory implementations, assert st
 
 ---
 
-## TypeScript / Vue
+## TypeScript (general)
 
 **Seam patterns:**
 - **Constructor / factory injection.** Pass collaborators in rather than importing-and-calling. A default argument keeps call sites unchanged: `function svc(deps = realDeps)`.
 - **Module boundary** — keep side-effecting modules thin so the logic module can be imported and tested pure.
-- **For Vue components:** test *behavior through the rendered output and emitted events*, not internal component state or method calls. Extract non-trivial logic out of components into plain functions/composables — those are far easier to test than components.
 - **Injected clock / timers** — pass a now-provider, or use the test runner's fake timers.
 
 **Tooling:**
-- Test runner: Vitest (preferred for Vue/Vite projects) or Jest.
-- Component testing: Vue Testing Library (encourages behavior-focused queries) over shallow-mount-everything approaches.
-- Fakes over mocks: prefer in-memory fake implementations; reserve `vi.mock` for true module boundaries.
-- Coverage: built into Vitest (`--coverage`, v8 or istanbul).
+- Test runner: whichever the repo has, Vitest or Jest. Both offer fake timers and module mocks (`vi.*` / `jest.*`).
+- Fakes over mocks: prefer in-memory fake implementations; reserve `vi.mock` / `jest.mock` for true module boundaries.
+- Coverage: `--coverage` in either runner.
 - Mutation testing: StrykerJS.
 - Property: fast-check.
+
+---
+
+## Vue
+
+Read TypeScript (general) as well.
+
+**Seam patterns:**
+- Test *behavior through the rendered output and emitted events*, not internal component state or method calls.
+- Extract non-trivial logic out of components into plain functions or composables — those are far easier to test than components.
+
+**Tooling:**
+- Test runner: Vitest is the usual choice for Vite projects.
+- Component testing: Vue Testing Library (encourages behavior-focused queries) over shallow-mount-everything approaches.
+
+---
+
+## React
+
+Read TypeScript (general) as well.
+
+**Seam patterns:**
+- **Extract logic out of components** into plain functions first, hooks second. A plain function needs no renderer.
+- **Provider wrappers.** Context (router, theme, store, query client) is the seam: render through one small helper that supplies real providers with test values, instead of mocking the hooks that read them. Build a fresh store or query client per test.
+- **Network boundary.** Intercept requests with MSW rather than mocking the project's own fetch wrapper or data hooks.
+
+**Tooling:**
+- Component testing: React Testing Library. Query the way a user finds things: `getByRole` with an accessible name first, then label or text; `getByTestId` last. Do not assert on component state, props passed to children, or class names.
+- Interaction: `user-event` over `fireEvent`; it sends the full event sequence a browser would. Await each call.
+- Async UI: `findBy…` or `waitFor` on the visible outcome, never a fixed sleep.
+- Hooks: `renderHook` only for hooks shared by several components. Test a single-use hook through its component.
+- Timers: with fake timers on, set up `user-event` with `advanceTimers`, or its internal delays hang. Restore real timers after each test.
 
 ---
 
@@ -76,9 +106,20 @@ A reminder on philosophy: prefer **fakes** (in-memory implementations, assert st
 
 ---
 
+## Any other stack
+
+For a language or framework with no section here:
+
+1. **Find the test command** in the CI config, then the package manifest, then a Makefile or task runner. CI is the best source because it is known to run.
+2. **Read the nearest existing tests** to the code in question and copy their framework, layout, naming and fixture style.
+3. **Find the seam** with the language's own version of the patterns above: pass the dependency in, substitute at an interface, inject the clock.
+4. **Never name a tool you have not confirmed in the repo.** If there is no coverage, mutation or property tool, describe the case in plain terms and say that no such tool is set up.
+
+---
+
 ## Cross-cutting determinism checklist
 
-Regardless of language, any planned test touching these must name its control mechanism:
+Regardless of language, any test touching these must name its control mechanism:
 
 | Non-determinism | Control |
 |-----------------|---------|

@@ -1,6 +1,6 @@
 # Test Quality Rubric
 
-The standard a good automated test is held to. In the explorer skill this is the Phase 6 self-review of the *plan* (every planned test should plausibly satisfy these once written). The rubric extends Dave Farley's properties of good tests with three additions drawn from the wider craft.
+The standard a good automated test is held to. Use it to grade tests that exist, or to check that a planned test could satisfy it once written. The rubric extends Dave Farley's properties of good tests with three additions drawn from the wider craft.
 
 ## The properties
 
@@ -32,7 +32,7 @@ The test reads as an executable specification of the behavior. Someone can learn
 Runs quickly enough that the team happily runs it after tiny changes. Slow tests get run rarely, and tests run rarely stop catching anything. Push behavior to the lowest layer that gives real confidence.
 
 ### 10. Simple
-As well as one assertion, the test has **no logic** — no loops, no conditionals, no computed expected values. Jon Jagger's bar: *a good test has a cyclomatic complexity of 1.* Logic in a test means a second, untested implementation of the thing under test. Expected values are literals, written by a human.
+As well as one assertion, the test has **no logic** — no loops, no conditionals, no computed expected values. Jon Jagger's bar: *a good test has a cyclomatic complexity of 1.* Logic in a test means a second, untested implementation of the thing under test. Expected values are literals, written by a human. Three things do not count as logic: running one assertion over a table of literal cases (table-driven or parametrized tests), a helper that only builds a fixture, and the generator and invariant of a property-based test.
 
 ## The layering principle
 
