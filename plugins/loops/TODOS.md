@@ -233,7 +233,7 @@
 
 - [ ] **loops: engines node >=18 and a Node 18/24 CI matrix (D6)** [P3 packaging]
   - **What:** Add `engines: node >=18` to `package.json` and run `loops-ci` on Node 18 and 24.
-  - **Why:** CI runs Node 20 only, with no `engines` field, while the action accepts Node 18.
+  - **Why:** CI runs Node 24 only, with no `engines` field, while the action accepts Node 18.
   - **Context:** Cut from loops 0.8.0 PR D: no Node 18 was available to verify. The source has no APIs known to need Node 20 (checked by grep) and vitest 2 supports Node 18. Try it in a CI-only PR.
   - **Effort:** S
   - **Depends on / blocked by:** None.

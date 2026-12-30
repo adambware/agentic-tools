@@ -972,7 +972,7 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "20"
+          node-version: "24"
       - uses: adambware/agentic-tools/plugins/loops@<40-hex-sha> # main as of <date>
         with:
           require-checks: a.pins.go
