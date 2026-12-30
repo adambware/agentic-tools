@@ -2,12 +2,6 @@
 
 ## Pending
 
-- [ ] **`lock.stress.test.ts` fails CI at random — the substitution bound assumes injections are serialized with recovery** [P2 test-robustness]
-  - **What:** `never lets two processes into the critical section` asserts `total.substitutions <= injected` (`src/lib/lock.stress.test.ts:207`) after injecting 25 abandoned locks into a live 8-child contention run. It intermittently observes 26. Reproduced locally 1-in-3 on 96a9b1c and 2-in-4 on cf5c7bc, and it reddened `nightshift-engine` on PR #13 with the identical `expected 26 to be less than or equal to 25`.
-  - **Why:** It is a false alarm on a load-bearing safety test, which is the worst kind: the assertion that actually proves mutual exclusion — `total.violations === 0` — passes every time, including on the failing runs. A test that cries wolf on the recovery mutex trains everyone to re-run CI, which is exactly how a real de-serialized-recovery regression would get waved through.
-  - **Context:** Pre-existing, untouched since `d55fc59` (A1). Surfaced during the PR #13 second review round, 2026-08-23, and confirmed NOT caused by that round — the round touches no lock code, and the failure reproduces on the parent commit. The likely mechanism is that the injector is not synchronized with the recovery mutex it is probing: `injectAbandonedLock` overwrites the lockfile on a fixed 60ms cadence, so an injection landing between a recoverer's stale-check and its write yields a second legitimate substitution for one injection. That is a harness race, not a lock defect.
-  - **Depends on / blocked by:** None. The fix must keep the signal the bound exists for — the file header puts a de-serialized recovery at roughly 7x the injected count, so a tolerance well below that still detects it while surviving one straggler. Do not simply delete the bound.
-
 - [ ] **`dedupe` reads before `record` locks — concurrent runs can both log a finding as new** [P1 correctness]
   - **What:** The workflow's stateful chain is `validate && dedupe && record && rollup`, four separate processes. `bin/dedupe` reads the current findings store to classify each candidate `new` / `recurring` / `suppressed` and writes `decisions.json`; only `bin/record`, a process later, takes A1's per-repo lock. Two concurrent runs of the same repo+lane can therefore both read the store before either writes, both classify the same candidate as `new`, and then serialize only the appends — producing two `new` decisions for one `dedupe_key`.
   - **Why:** The findings store folds last-write-wins per `dedupe_key`, so the FINDING list stays correct; the corruption is in the counts. Both runs stamp `confirmed` in their own run rows and both feed the FPR denominator, so the one number the digest and the dashboard exist to report drifts, silently and unrepeatably. Read-classify-write is a wider window than the interleaved-writes case `a7-ops-launcher.md` already reasons about: `bin/record`'s lock closes the write race, not this one.
@@ -65,6 +59,10 @@
   - **Depends on / blocked by:** Nothing. Fix when A9 starts.
 
 ## Completed
+
+- [x] **`lock.stress.test.ts` fails CI at random** [P2 test-robustness]
+  - Done: it was a lock defect, not a harness race. When a recoverer's link on the recovery mutex failed and the holder released it before the recoverer read it, `tryAcquireRecoveryMutex` took the missing file for an abandoned mutex and unlinked the path, which could delete the mutex another recoverer had just linked. Two processes could then both replace the same stale lock. It now retries instead. The stress test's bound is unchanged: it failed 6 of 12 runs before the fix and 0 of 12 after. `src/lib/lock-recovery-mutex.test.ts` forces the interleaving.
+  - **Completed:** v3.0.1
 
 - [x] **Refuters can mutate a candidate's severity/confidence/evidence** [P1 integrity]
   - Done: both refute stages now use the refuter's file only to decide which candidates survive, and emit the object it was given (`src/lib/refuter-output.ts`, called by `bin/merge-candidates` and `bin/tier2-gate --assemble`). Accepted edits are a lower `confidence` and `needs_human_verification` false to true. A malformed, unmatched or over-counted survivor exits 2.

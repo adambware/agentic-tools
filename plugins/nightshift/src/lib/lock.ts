@@ -309,7 +309,12 @@ function tryAcquireRecoveryMutex(
       unlinkQuiet(tmp);
     }
     if (linked) return true;
-    const holder = observeLock(mutexPath).record;
+    const seen = observeLock(mutexPath);
+    // Gone since our link failed: its owner finished and released it. There is
+    // nothing to clear, and an unlink here would delete the mutex of whichever
+    // recoverer linked next, letting two of them substitute at once.
+    if (seen.text === undefined) continue;
+    const holder = seen.record;
     const age = holder === undefined ? Number.NaN : now() - holder.acquired_at_ms;
     const fresh = holder !== undefined && age >= 0 && age < RECOVERY_MUTEX_STALE_MS;
     if (fresh) return false;

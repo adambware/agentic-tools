@@ -7624,7 +7624,9 @@ function tryAcquireRecoveryMutex(mutexPath, pid, nonce, now) {
       unlinkQuiet(tmp);
     }
     if (linked) return true;
-    const holder = observeLock(mutexPath).record;
+    const seen = observeLock(mutexPath);
+    if (seen.text === void 0) continue;
+    const holder = seen.record;
     const age = holder === void 0 ? Number.NaN : now() - holder.acquired_at_ms;
     const fresh = holder !== void 0 && age >= 0 && age < RECOVERY_MUTEX_STALE_MS;
     if (fresh) return false;
