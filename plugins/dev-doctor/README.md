@@ -8,6 +8,12 @@ It never mutates the project or local services: no installs, migrations,
 container starts/stops, tests, formatters, or secret-value printing. It only
 reads state and writes its own Markdown and JSON reports.
 
+## dev-doctor or `loops env-check`?
+
+dev-doctor is a no-config skill that inspects this machine (runtimes, Docker,
+env files, ports) and writes a report. [`loops env-check`](../loops/) enforces
+the rules a repo writes in `.loops/env-check.toml` and can gate CI.
+
 ## What It Checks
 
 - Project root and current working directory

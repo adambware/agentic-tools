@@ -16,6 +16,10 @@ Produces a one-page codebase onboarding doc that makes an unfamiliar system **pi
 
 Invoke via the `/onboardme` skill, or just ask "how does this codebase work?" / "give me the lay of the land" in an unfamiliar repo.
 
+## Sample
+
+[examples/descry.md](examples/descry.md) is a real run on a public Go project, with the commit, date and model recorded.
+
 ## How It Works
 
 The skill acts as an orchestrator that gathers source-grounded truth and holds a working draft of the one-pager in context as it learns:
@@ -43,6 +47,7 @@ The artifact carries no citations, source lists, diagrams, risk ratings, TODOs, 
 ```
 onboardme/
 ├── .claude-plugin/plugin.json
+├── examples/descry.md           # Real sample run
 ├── skills/onboardme/
 │   ├── SKILL.md
 │   └── reference/

@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `CONTRIBUTING.md`, with the plugin template and folder layout that used to be in the README.
 - CI: a `validate-plugins` job runs `claude plugin validate --strict` on the marketplace and every plugin,
   with a pinned CLI version. It replaces the unpinned nightshift-only step.
+- onboardme: a sample run on descry in `plugins/onboardme/examples/`, with the commit, date and model recorded.
 - **nightshift: non-gating planted-vuln eval (T14).** FPR only sees false positives, so a
   reviewer change that starts *missing* real issues reads as an improvement. The new
   `examples/novudesk/eval/` pairs a small NovuDesk target (4 planted, unambiguous
@@ -30,6 +31,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - README rewritten around what each plugin does, grouped by how ready it is. loops and nightshift are
   labelled experiments.
+- dev-doctor's README says when to use it and when to use `loops env-check`. ship-lean's README and
+  marketplace entry now open by saying it does nothing without gstack.
 - To-dos moved into `plugins/loops/TODOS.md`, `plugins/nightshift/TODOS.md` and
   `plugins/onboardme/TODOS.md`. The root `TODOS.md` is now an index.
 - `.gitignore` no longer lists the nightshift planning docs, which were tracked and public anyway.
