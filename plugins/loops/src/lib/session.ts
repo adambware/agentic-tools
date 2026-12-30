@@ -1,7 +1,7 @@
 // Session transcript parsing: ~/.claude/projects/<project>/*.jsonl (top level only;
 // <session>/subagents/ transcripts are separate contexts and are excluded).
 //
-// The rules this parser must not break (docs/wave0-plan.md, "Parser rules"):
+// The rules this parser must not break (docs/internal/wave0-plan.md, "Parser rules"):
 //   1. Records are deduped by `uuid` across the whole run. Resumes replay records
 //      within a file and forks copy them across files, so files are read in order of
 //      their first record's timestamp and the first occurrence wins.

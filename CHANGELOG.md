@@ -54,6 +54,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - To-dos moved into `plugins/loops/TODOS.md`, `plugins/nightshift/TODOS.md` and
   `plugins/onboardme/TODOS.md`. The root `TODOS.md` is now an index.
 - `.gitignore` no longer lists the nightshift planning docs, which were tracked and public anyway.
+- **loops docs:** the README is now a short introduction with a runnable demo. The full references moved to
+  `plugins/loops/docs/env-check.md`, `zone.md` and `loop-metrics.md`, and the original plan to
+  `plugins/loops/docs/internal/`. No behaviour change.
 
 ### Removed
 
