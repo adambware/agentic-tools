@@ -543,3 +543,31 @@ describe("runTier2Assemble: refuter-output invariants", () => {
     expect(res.rejectedTier2).toBe(0);
   });
 });
+
+describe("runTier2Assemble: a refuter cannot rewrite a finding", () => {
+  function assemble(given: Record<string, unknown>, returned: Record<string, unknown>): unknown[] {
+    writeSurvivors([given]);
+    runTier2Gate({ runDir });
+    writeSurfaceFile("s1", "tier2.survivors.json", [returned]);
+    runTier2Assemble({ runDir });
+    return readArr(join(runDir, "candidates.tier2.json"));
+  }
+
+  it("ignores edited severity, location and evidence, and a raised confidence", () => {
+    const given = { ...cand({ severity: "critical", confidence: "medium" }), location: "a.rb:1", evidence: "x.png" };
+    const returned = { ...given, severity: "low", confidence: "high", location: "b.rb:2", evidence: [] };
+    expect(assemble(given, returned)).toEqual([given]);
+  });
+
+  it("accepts a lower confidence and needs_human_verification turned on", () => {
+    const given = cand({ severity: "high" });
+    const edits = { confidence: "low", needs_human_verification: true };
+    expect(assemble(given, { ...given, ...edits })).toEqual([{ ...given, ...edits }]);
+  });
+
+  it("keeps a confidence lowered at Tier-1 when Tier-2 returns the original", () => {
+    // candidates.json already carries the Tier-1 result, so that is the base.
+    const afterTier1 = cand({ confidence: "low" });
+    expect(assemble(afterTier1, cand({ confidence: "high" }))).toEqual([afterTier1]);
+  });
+});

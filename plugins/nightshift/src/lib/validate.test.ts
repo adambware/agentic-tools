@@ -1,6 +1,9 @@
 // Pure-validator tests (validate-cli.test.ts covers only the CLI/format layer).
 // Focus: the A4/T6 id-sanitization gate and the optional Surface.dispatch shape.
 import { describe, it, expect } from "vitest";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { readJsonl } from "./io.js";
 import {
   SAFE_ID_RE,
   isSafeId,
@@ -341,5 +344,36 @@ describe("validateCandidateFinding: dedupe_key.surface sanitization", () => {
     expect(r.ok).toBe(false);
     expect(r.errors.some((e) => e.includes("dedupe_key must be an object"))).toBe(true);
     expect(r.errors.some((e) => e.startsWith("finding.dedupe_key: surface"))).toBe(false);
+  });
+});
+
+describe("validateCandidateFinding: evidence", () => {
+  it.each([[[]], [["shot.png"]], [7], [{ path: "shot.png" }], [false]])("rejects a non-string: %j", (evidence) => {
+    const r = validateCandidateFinding({ ...VALID_CANDIDATE, evidence });
+    expect(r.ok).toBe(false);
+    expect(r.errors).toEqual(["finding: evidence must be a string when present"]);
+  });
+
+  // Validation gates the whole run, so a harmless string must never abort it.
+  it.each([
+    [".nightshift/.run/ns-1/surfaces/s1/evidence/shot.png"],
+    ["http://localhost:3000/triage"],
+    ["../shot.png"],
+    [""],
+    [null],
+    [undefined],
+  ])("accepts %j", (evidence) => {
+    expect(validateCandidateFinding({ ...VALID_CANDIDATE, evidence }).errors).toEqual([]);
+  });
+
+  it("accepts the evidence in the shipped sample pack", () => {
+    const sample = join(
+      dirname(fileURLToPath(import.meta.url)),
+      "../../examples/novudesk/.nightshift/metrics/findings/2026-06.jsonl",
+    );
+    const values = readJsonl<{ evidence?: unknown }>(sample).flatMap((f) => f.evidence ?? []);
+    expect(values.length).toBeGreaterThan(0);
+    for (const evidence of values)
+      expect(validateCandidateFinding({ ...VALID_CANDIDATE, evidence }).errors).toEqual([]);
   });
 });

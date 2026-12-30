@@ -625,3 +625,27 @@ describe("regression: a `~/…` or relative repo path rendered as 'pack missing'
     }
   });
 });
+
+describe("a stored finding whose evidence is not a string", () => {
+  it.each([[[]], [7], [{ a: 1 }]])("still renders the repo and the finding: %j", (evidence) => {
+    const { repoDir, configPath, outPath } = setupOps();
+    appendFileSync(
+      join(repoDir, ".nightshift", "metrics", "findings", "2026-06.jsonl"),
+      JSON.stringify({
+        dedupe_key: { surface: "VEC-X", symptom: "bad evidence row", root_cause: "rc" },
+        severity: "medium",
+        confidence: "high",
+        needs_human_verification: false,
+        evidence,
+        first_seen: "2026-06-18",
+        last_seen: "2026-06-18",
+        run_id: "r1",
+      }) + "\n",
+    );
+    const { html } = runDashboard(baseOpts(configPath, outPath));
+    expect(html).toContain("bad evidence row");
+    // The sample pack's own findings are still there too.
+    expect(html).toContain("agents backtrack to find the override-reason field");
+    expect(html).not.toContain("path&quot; argument must be of type string");
+  });
+});

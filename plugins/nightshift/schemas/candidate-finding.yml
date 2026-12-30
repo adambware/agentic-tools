@@ -32,7 +32,7 @@ preconditions:              # object {required_role/session, tenant/account setu
 # ---- UX anchor (design lane) ----
 anchor:                     # enum friction_delta|broken_path|a11y|evidence|consistency.
 screen:                     # string, optional.
-evidence:                   # string, optional.
+evidence:                   # string, optional. Free-form: a path or a description.
 measured:                   # string, optional.
 
 # ---------------------------------------------------------------------------
@@ -41,4 +41,5 @@ measured:                   # string, optional.
 #   - severity ∈ {critical,high,medium,low}; confidence ∈ {low,medium,high}.
 #   - needs_human_verification is a bool, and is true for critical|high.
 #   - anchor, if present, ∈ the UX anchor enum.
+#   - evidence, if present, is a string (null counts as absent). Its content is not checked.
 # Lifecycle fields, if present on a candidate, are ignored here (bin/record owns them).

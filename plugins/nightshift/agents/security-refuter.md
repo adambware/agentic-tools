@@ -39,8 +39,9 @@ basis: >
   # what you independently verified (location re-read, preconditions checked,
   # no compensating control found). The finding may now be logged.
 ```
-- If confirmed and `severity` is `critical`/`high`, ensure `needs_human_verification: true` is set; correct it if the first reviewer omitted it.
-- You may down/upgrade `confidence` with a reason if your independent read warrants it.
+- Copy a confirmed finding unchanged, except that you may **lower** `confidence` if your independent read warrants it, and you may set `needs_human_verification: true`. Never raise `confidence`, and never edit `dedupe_key`.
+- The engine takes only two edits from you: a **lower** `confidence`, and `needs_human_verification` going from false to true. It logs every other field, `severity` included, as it was given to you, so changing one has no effect.
+- If you think the `severity` is wrong, still confirm the finding and set `needs_human_verification: true`. Do not rewrite the severity.
 - **Escalation to Tier-2.** A Tier-1 survivor that is **`critical`/`high` severity OR `confidence == low`** is escalated to the conditional Tier-2 refuter (`security-refuter-2`) for a deeper, higher-effort independent re-read before logging. You do not perform that pass — you just confirm at Tier-1; the orchestrator applies the escalation predicate. Survivors that are neither high-stakes nor low-confidence skip Tier-2 and are logged directly.
 
 **reject** — you refuted it.

@@ -34,7 +34,7 @@ Review independently: re-open the flow's actual code, routes, and evidence yours
 
 You do not emit a verdict as text. Independently re-read every candidate in `surfaces/<sid>/candidates.proposed.json` per the process above, then **write** `surfaces/<sid>/candidates.json`: a JSON array containing **only the candidates that survive** — this is your entire decision mechanism; there is no separate verdict field.
 
-- **Survive** — the candidate holds up under your independent refutation attempt. Include it in the output array, **byte-identical** to its proposed form. **Never edit `dedupe_key`** (or any other field) — the engine enforces remove-only identity by canonical `dedupe_key`, and any substitution (a survivor whose `dedupe_key` doesn't match a proposed candidate) aborts the run.
+- **Survive** — the candidate holds up under your independent refutation attempt. Include it in the output array, **byte-identical** to its proposed form, except that you may **lower** `confidence` and may set `needs_human_verification: true`. The engine takes only two edits from you: a **lower** `confidence`, and `needs_human_verification` going from false to true. It logs every other field, `severity` included, as it was given to you, so changing one has no effect. **Never edit `dedupe_key`** — the engine enforces remove-only identity by canonical `dedupe_key`, and any substitution (a survivor whose `dedupe_key` doesn't match a proposed candidate) aborts the run.
 - **Drop** — you refuted it: unsupported anchor / environment drift mistaken for friction / taste without measurement / duplicate of `<dedupe_key>`. Simply **omit** it from the output array — there is no reason field to fill in; the array is the complete decision. A dropped candidate is **never logged** and counts toward `rejected_tier1` in the run metrics.
 
 An **empty array is a valid, complete answer** — if every proposed candidate was refuted, write `[]`; do not treat an empty result as an error or leave the file unwritten.
@@ -45,4 +45,4 @@ You are not granted a browser tool. A second live drive of the flow would be a s
 
 You must return **no finding data as text** — after writing the output file, your final message is only `DONE` or, on failure, a single-line error.
 
-Be decisive. A confident drop on a false positive is exactly the value you add. When genuinely uncertain after an honest attempt, let the candidate survive unchanged rather than dropping it — a drop here requires an actual refutation, not doubt. Humans keep all design and remediation authority.
+Be decisive. A confident drop on a false positive is exactly the value you add. When genuinely uncertain after an honest attempt, let the candidate survive (with lowered `confidence` if you doubt it) rather than dropping it — a drop here requires an actual refutation, not doubt. Humans keep all design and remediation authority.

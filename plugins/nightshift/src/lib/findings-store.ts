@@ -26,6 +26,17 @@ export function foldFindings(findings: Finding[]): Map<string, Finding> {
   return byKey;
 }
 
+/**
+ * A stored finding's evidence, or undefined when there is none to use. Rows
+ * logged before bin/validate checked the type can hold a non-string (`[]`, a
+ * number). Readers go through here so such a row loses its evidence link instead
+ * of crashing the dashboard or bin/retain.
+ */
+export function evidenceOf(f: Finding): string | undefined {
+  const e: unknown = f.evidence;
+  return typeof e === "string" && e !== "" ? e : undefined;
+}
+
 /** Current open findings (latest-per-key, not resolved). */
 export function openFindings(metricsDir: string): Finding[] {
   return [...foldFindings(readAllFindings(metricsDir)).values()].filter(isOpen);

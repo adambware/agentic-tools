@@ -30,7 +30,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { readJson, writeJson } from "./io.js";
-import { dedupeKeyString } from "./dedupekey.js";
+import { reconcileSurvivors } from "./refuter-output.js";
 import { isSafeId } from "./validate.js";
 import { assertNoCaseFoldCollision, assertNotSymlink, containedSurfaceDir } from "./contain.js";
 
@@ -93,23 +93,6 @@ export function needsTier2(c: unknown, where = "candidate"): boolean {
     throw new Error(`${where}: confidence must be a string (cannot classify for Tier-2)`);
   }
   return severity === "critical" || severity === "high" || confidence === "low";
-}
-
-/**
- * Canonical dedupe_key string for a candidate, or null when it lacks a
- * well-formed `dedupe_key {surface, symptom, root_cause}` (all strings).
- * Identity is the SAME canonicalization run-meta-build's `candidateKey` and
- * bin/dedupe use — the Tier-2 subset check must not invent a second notion of
- * "the same finding" or the two accountings would disagree.
- */
-function candidateKey(x: unknown): string | null {
-  if (typeof x !== "object" || x === null || Array.isArray(x)) return null;
-  const dk = (x as Record<string, unknown>).dedupe_key;
-  if (typeof dk !== "object" || dk === null || Array.isArray(dk)) return null;
-  const { surface, symptom, root_cause } = dk as Record<string, unknown>;
-  if (typeof surface !== "string" || typeof symptom !== "string" || typeof root_cause !== "string")
-    return null;
-  return dedupeKeyString({ surface, symptom, root_cause });
 }
 
 /** `dedupe_key.surface` of a candidate, or undefined if absent/not a string. */
@@ -311,16 +294,6 @@ export function runTier2Assemble(opts: Tier2AssembleOpts): Tier2AssembleResult {
       throw new Error(`tier2.survivors.json must be a JSON array: ${survivorsPath}`);
     }
 
-    // Multiset of RECOMPUTED pending keys (never the on-disk pending file —
-    // that is refuter prompt input, not assembly truth). Identity is the same
-    // canonicalization run-meta-build and bin/dedupe use.
-    const pending = gatedBySurface.get(sid) ?? [];
-    const pendingKeys = new Map<string, number>();
-    for (const p of pending) {
-      const k = candidateKey(p);
-      if (k !== null) pendingKeys.set(k, (pendingKeys.get(k) ?? 0) + 1);
-    }
-
     survivors.forEach((s, j) => {
       // Binding: the file lives under surfaces/<sid>/, so every candidate in it
       // must belong to <sid>. Without this a refuter could smuggle another
@@ -332,23 +305,20 @@ export function runTier2Assemble(opts: Tier2AssembleOpts): Tier2AssembleResult {
             `${sSurface === undefined ? "no surface" : sSurface}: dedupe_key.surface must equal ${sid}`,
         );
       }
-      const k = candidateKey(s);
-      if (k === null) {
-        throw new Error(
-          `tier2 survivor [${j}] of surface ${sid} has no well-formed dedupe_key ` +
-            `{surface, symptom, root_cause}`,
-        );
-      }
-      const remaining = pendingKeys.get(k) ?? 0;
-      if (remaining === 0) {
-        throw new Error(
-          `tier2 survivor [${j}] of surface ${sid} dedupe_key ${k} does not match any ` +
-            `pending candidate: the Tier-2 refuter must only remove candidates, never substitute them`,
-        );
-      }
-      pendingKeys.set(k, remaining - 1);
-      out.push(s);
     });
+
+    // Match against the RECOMPUTED pending set (never the on-disk pending file,
+    // which is refuter prompt input, not assembly truth), and emit the pending
+    // object rather than the refuter's copy. The base is the Tier-1 result, so a
+    // confidence lowered at Tier-1 stays lowered.
+    const pending = gatedBySurface.get(sid) ?? [];
+    out.push(
+      ...reconcileSurvivors(pending, survivors, {
+        survivor: (j) => `tier2 survivor [${j}] of surface ${sid}`,
+        given: "pending candidate",
+        refuter: "Tier-2 refuter",
+      }),
+    );
 
     pendingTotal += pending.length;
     survivorTotal += survivors.length;

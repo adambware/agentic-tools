@@ -7436,6 +7436,74 @@ function dedupeKeyString(k) {
   return JSON.stringify([k.surface, k.symptom, k.root_cause]);
 }
 
+// src/lib/refuter-output.ts
+var SEVERITY_ORDER = ["critical", "high", "medium", "low"];
+var CONFIDENCE_ORDER = ["low", "medium", "high"];
+function candidateKey(x) {
+  if (typeof x !== "object" || x === null || Array.isArray(x)) return null;
+  const dk = x.dedupe_key;
+  if (typeof dk !== "object" || dk === null || Array.isArray(dk)) return null;
+  const { surface, symptom, root_cause } = dk;
+  if (typeof surface !== "string" || typeof symptom !== "string" || typeof root_cause !== "string")
+    return null;
+  return dedupeKeyString({ surface, symptom, root_cause });
+}
+function rank(order, value) {
+  const i = order.indexOf(value);
+  return i === -1 ? order.length : i;
+}
+function byCaution(a, b) {
+  return rank(SEVERITY_ORDER, a.severity) - rank(SEVERITY_ORDER, b.severity) || rank(CONFIDENCE_ORDER, a.confidence) - rank(CONFIDENCE_ORDER, b.confidence);
+}
+function acceptEdits(given, returned) {
+  const out = { ...given };
+  const before = CONFIDENCE_ORDER.indexOf(given.confidence);
+  const after = CONFIDENCE_ORDER.indexOf(returned.confidence);
+  if (after !== -1 && after < before) out.confidence = returned.confidence;
+  if (given.needs_human_verification === false && returned.needs_human_verification === true)
+    out.needs_human_verification = true;
+  return out;
+}
+function reconcileSurvivors(given, survivors, labels) {
+  const givenByKey = /* @__PURE__ */ new Map();
+  for (const g of given) {
+    const k = candidateKey(g);
+    if (k === null) continue;
+    const group = givenByKey.get(k);
+    if (group === void 0) givenByKey.set(k, [g]);
+    else group.push(g);
+  }
+  const indexesByKey = /* @__PURE__ */ new Map();
+  survivors.forEach((s, i) => {
+    const k = candidateKey(s);
+    if (k === null) {
+      throw new Error(
+        `${labels.survivor(i)} has no well-formed dedupe_key {surface, symptom, root_cause}`
+      );
+    }
+    const indexes = indexesByKey.get(k) ?? [];
+    if (indexes.length >= (givenByKey.get(k)?.length ?? 0)) {
+      throw new Error(
+        `${labels.survivor(i)} dedupe_key ${k} does not match any ${labels.given}: the ${labels.refuter} must only remove candidates, never substitute them`
+      );
+    }
+    indexes.push(i);
+    indexesByKey.set(k, indexes);
+  });
+  const out = new Array(survivors.length);
+  for (const [k, indexes] of indexesByKey) {
+    const kept = [...givenByKey.get(k)].sort(byCaution);
+    const returned = indexes.map((i) => survivors[i]).sort(byCaution);
+    returned.forEach((r, n) => {
+      out[indexes[indexes.length - 1 - n]] = acceptEdits(kept[n], r);
+    });
+    const flagged = returned.find((r) => r.needs_human_verification === true);
+    const last = indexes[indexes.length - 1];
+    if (flagged !== void 0) out[last] = acceptEdits(out[last], { needs_human_verification: true });
+  }
+  return out;
+}
+
 // src/lib/sha.ts
 var SHA_RE = /^[0-9a-f]{7,64}$/i;
 
@@ -7534,6 +7602,8 @@ function validateCandidateFinding(x) {
   if ((x.severity === "critical" || x.severity === "high") && x.needs_human_verification !== true)
     errors.push("finding: critical/high requires needs_human_verification=true");
   if (x.anchor !== void 0) reqEnum(x, "anchor", ANCHORS, errors, "finding");
+  if (x.evidence !== void 0 && x.evidence !== null && typeof x.evidence !== "string")
+    errors.push("finding: evidence must be a string when present");
   return finish(errors);
 }
 function validateFinding(x) {
@@ -7739,15 +7809,6 @@ function needsTier2(c, where = "candidate") {
   }
   return severity === "critical" || severity === "high" || confidence === "low";
 }
-function candidateKey(x) {
-  if (typeof x !== "object" || x === null || Array.isArray(x)) return null;
-  const dk = x.dedupe_key;
-  if (typeof dk !== "object" || dk === null || Array.isArray(dk)) return null;
-  const { surface, symptom, root_cause } = dk;
-  if (typeof surface !== "string" || typeof symptom !== "string" || typeof root_cause !== "string")
-    return null;
-  return dedupeKeyString({ surface, symptom, root_cause });
-}
 function surfaceOf(x) {
   if (typeof x !== "object" || x === null || Array.isArray(x)) return void 0;
   const dk = x.dedupe_key;
@@ -7855,12 +7916,6 @@ function runTier2Assemble(opts) {
     if (!Array.isArray(survivors)) {
       throw new Error(`tier2.survivors.json must be a JSON array: ${survivorsPath}`);
     }
-    const pending = gatedBySurface.get(sid) ?? [];
-    const pendingKeys = /* @__PURE__ */ new Map();
-    for (const p of pending) {
-      const k = candidateKey(p);
-      if (k !== null) pendingKeys.set(k, (pendingKeys.get(k) ?? 0) + 1);
-    }
     survivors.forEach((s, j) => {
       const sSurface = surfaceOf(s);
       if (sSurface !== sid) {
@@ -7868,21 +7923,15 @@ function runTier2Assemble(opts) {
           `tier2 survivor [${j}] of surface ${sid} is bound to ${sSurface === void 0 ? "no surface" : sSurface}: dedupe_key.surface must equal ${sid}`
         );
       }
-      const k = candidateKey(s);
-      if (k === null) {
-        throw new Error(
-          `tier2 survivor [${j}] of surface ${sid} has no well-formed dedupe_key {surface, symptom, root_cause}`
-        );
-      }
-      const remaining = pendingKeys.get(k) ?? 0;
-      if (remaining === 0) {
-        throw new Error(
-          `tier2 survivor [${j}] of surface ${sid} dedupe_key ${k} does not match any pending candidate: the Tier-2 refuter must only remove candidates, never substitute them`
-        );
-      }
-      pendingKeys.set(k, remaining - 1);
-      out.push(s);
     });
+    const pending = gatedBySurface.get(sid) ?? [];
+    out.push(
+      ...reconcileSurvivors(pending, survivors, {
+        survivor: (j) => `tier2 survivor [${j}] of surface ${sid}`,
+        given: "pending candidate",
+        refuter: "Tier-2 refuter"
+      })
+    );
     pendingTotal += pending.length;
     survivorTotal += survivors.length;
   });

@@ -182,6 +182,11 @@ export function validateCandidateFinding(x: unknown): ValidationResult {
     errors.push("finding: critical/high requires needs_human_verification=true");
   // UX findings require an anchor; security findings require the write-up fields.
   if (x.anchor !== undefined) reqEnum(x, "anchor", ANCHORS, errors, "finding");
+  // Any string is fine: evidence is free-form prose or a path, and a failure here
+  // aborts a whole paid run. Only a non-string breaks the readers downstream.
+  // null counts as absent, which every reader already treats it as.
+  if (x.evidence !== undefined && x.evidence !== null && typeof x.evidence !== "string")
+    errors.push("finding: evidence must be a string when present");
   return finish(errors);
 }
 

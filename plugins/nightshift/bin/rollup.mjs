@@ -7718,6 +7718,8 @@ function validateCandidateFinding(x) {
   if ((x.severity === "critical" || x.severity === "high") && x.needs_human_verification !== true)
     errors.push("finding: critical/high requires needs_human_verification=true");
   if (x.anchor !== void 0) reqEnum(x, "anchor", ANCHORS, errors, "finding");
+  if (x.evidence !== void 0 && x.evidence !== null && typeof x.evidence !== "string")
+    errors.push("finding: evidence must be a string when present");
   return finish(errors);
 }
 function validateFinding(x) {

@@ -3,7 +3,7 @@
 // this folds those per-surface artifacts into the three run-level files the rest
 // of the pipeline (run-meta -> dedupe -> record) consumes.
 //
-// Two invariants, both of which exist because the fan-out is K independent
+// Three invariants, the first two of which exist because the fan-out is K independent
 // agents that can each die independently:
 //
 //  1. ALL-OR-NOTHING PER SURFACE (§9.16). A surface dir counts only when all
@@ -31,6 +31,12 @@
 //     wiring is wrong, and a run that silently continues writes durable state
 //     from an unknown source.
 //
+//  3. A REFUTER ONLY REMOVES. candidates.json says which proposals survived; the
+//     object written to the run-level candidates.json is the PROPOSED one, with
+//     only a lowered confidence or a raised needs_human_verification taken from
+//     the refuter (lib/refuter-output.ts). A survivor that matches no proposal
+//     aborts the merge.
+//
 // Every check runs before any output is written, so a REJECTED run leaves the
 // run dir byte-identical. (The three closing writes are individually atomic
 // but not atomic as a set: a filesystem error mid-sequence can leave a fresh
@@ -47,6 +53,7 @@ import { existsSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { readJson, writeJson } from "./io.js";
 import { isSafeId, SAFE_ID_RE } from "./validate.js";
+import { reconcileSurvivors } from "./refuter-output.js";
 import { assertNoCaseFoldCollision, assertNotSymlink, containedSurfaceDir } from "./contain.js";
 
 export interface MergeCandidatesOpts {
@@ -259,7 +266,14 @@ export function runMergeCandidates(opts: MergeCandidatesOpts): MergeCandidatesRe
     });
 
     proposed.push(...proposedRaw);
-    survivors.push(...survivorsRaw);
+    // Invariant 3: keep the refuter's decision, not its copy of the finding.
+    survivors.push(
+      ...reconcileSurvivors(proposedRaw, survivorsRaw, {
+        survivor: (i) => `surfaces/${sid}/candidates.json [${i}]`,
+        given: "proposed candidate",
+        refuter: "Tier-1 refuter",
+      }),
+    );
     merged.push(sid);
   }
 

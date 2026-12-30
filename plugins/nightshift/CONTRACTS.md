@@ -45,7 +45,7 @@ finding DATA never does; candidates move only via schema'd files gated by
 
 Two files split the pre- and post-refute candidate sets (both `candidate-finding`
 schema). The reviewer writes its proposed finding(s) to `candidates.proposed.json`;
-the Tier-1 refuter re-reads each candidate and overwrites `candidates.json` with only
+the Tier-1 refuter re-reads each candidate and writes `candidates.json` with only
 the survivors (empty array ⇒ nothing logged — "no Tier-1 refute → no finding"). The
 reviewer never logs anything itself. `bin/validate --schema candidate-finding` MUST
 pass on **both** files before the stateful path consumes them — a malformed candidate
@@ -58,6 +58,17 @@ different ones at the same count. `bin/dedupe`/`bin/record` then consume only
 `candidates.tier2.json` (the post-Tier-2 survivor set) — rewiring them back to
 `candidates.json` would silently disable the Tier-2 gate, so the workflow's record
 chain is part of this contract.
+
+**A refuter decides which candidates survive, not what they say.** Its output file is
+a model's copy, so the engine uses it only to pick survivors and then emits the object
+the refuter was given (`src/lib/refuter-output.ts`). `bin/merge-candidates` emits the
+**proposed** object into the run-level `candidates.json`; `bin/tier2-gate --assemble`
+emits the Tier-1 result recomputed from that file. Two edits are accepted, at either
+tier: a **lower** `confidence`, and `needs_human_verification` going from false to true.
+Every other edit is ignored, so a refuter cannot lower `severity` to skip Tier-2 or
+change what is logged. A survivor that is malformed, matches no candidate, or appears
+more often than it was given aborts the run (exit 2). When several candidates share a
+`dedupe_key`, the highest severity is kept.
 
 The reviewer also writes `reviewed.json` — the surface ids it **actually** reviewed,
 never all-selected. `bin/run-meta` gates it (every id unique and ⊆ the selected
@@ -85,8 +96,8 @@ writes outside the run dir.
 stages is not enforced. Judgment agents hold `Write` scoped only by the read-only
 guard (anything under `.nightshift/`), so a misbehaving agent could rewrite an
 EARLIER stage's artifact consistently (e.g. shrink `candidates.proposed.json` and
-`candidates.json` together) and shift counts without tripping any gate; likewise the
-engine cannot distinguish WHICH agent wrote a surface dir, only that its content is
+`candidates.json` together) and shift counts or change a finding without tripping any
+gate; likewise the engine cannot distinguish WHICH agent wrote a surface dir, only that its content is
 bound to that surface. The mitigations are the agent prompts, the guard, and Tier-1's
 equal exposure (this predates Tier-2); cryptographic stage-hashing is deferred.
 

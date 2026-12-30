@@ -11,7 +11,7 @@ import { readYaml, readJsonl, atomicWrite } from "./io.js";
 import { expandPath } from "./ops-config.js";
 import { extractEntries } from "./registry.js";
 import { checkDesignPack } from "./lane-plan.js";
-import { openFindings } from "./findings-store.js";
+import { evidenceOf, openFindings } from "./findings-store.js";
 import { COSTS_FILENAME } from "./record-cost-run.js";
 import {
   renderDashboard,
@@ -254,7 +254,7 @@ function loadRepo(cfg: ConfigRepo, opsHome: string, today: string): RepoInput {
     return li;
   });
   const findings: OpenFinding[] = openFindings(metricsDir).map((f: Finding) => {
-    const evidence = f.evidence;
+    const evidence = evidenceOf(f);
     // Evidence hrefs are relative to $OPS (the dashboard's own directory).
     const evidencePath = evidence
       ? isAbsolute(evidence)
@@ -263,6 +263,7 @@ function loadRepo(cfg: ConfigRepo, opsHome: string, today: string): RepoInput {
       : undefined;
     return {
       ...f,
+      evidence,
       repo: repoName(cfg),
       lane: lanesByEntryOwner.get(f.dedupe_key.surface) ?? (f.anchor ? "design" : "security"),
       title: f.dedupe_key.symptom,

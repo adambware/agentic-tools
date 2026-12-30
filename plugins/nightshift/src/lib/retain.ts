@@ -44,7 +44,7 @@ import { createHash } from "node:crypto";
 import { extname, join, resolve, sep } from "node:path";
 import type { Finding } from "./types.js";
 import { dedupeKeyString, isOpen } from "./dedupekey.js";
-import { foldFindings, readAllFindings } from "./findings-store.js";
+import { evidenceOf, foldFindings, readAllFindings } from "./findings-store.js";
 import { openEvidenceRetainSet, prune, type PruneResult } from "./prune.js";
 
 /** Log retention: recent enough to diagnose last night, bounded enough to forget. */
@@ -104,11 +104,12 @@ export function openEvidenceValues(metricsDir: string): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
   for (const f of all) {
-    if (!f.evidence) continue;
+    const evidence = evidenceOf(f);
+    if (evidence === undefined) continue;
     if (!openKeys.has(dedupeKeyString(f.dedupe_key))) continue;
-    if (seen.has(f.evidence)) continue;
-    seen.add(f.evidence);
-    out.push(f.evidence);
+    if (seen.has(evidence)) continue;
+    seen.add(evidence);
+    out.push(evidence);
   }
   return out;
 }
