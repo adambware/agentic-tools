@@ -1,5 +1,8 @@
 # ship-lean
 
+ship-lean is an add-on for [gstack](https://github.com/garrytan/gstack) users.
+On its own it does nothing.
+
 A **lean overlay** for gstack's `/ship` skill — not a rewrite of it. gstack `/ship`
 is a 21-step workflow; its two review-heavy steps (Step 9 specialist dispatch,
 Step 11 adversarial pass) normally run as in-context subagents, which burns the
@@ -57,9 +60,8 @@ overlay) rather than stopping ship. Do not claim ship is "always lean."
 
 ## Prerequisites
 
-- **gstack installed**, with its `/ship` skill (`~/.claude/skills/ship/SKILL.md`). This
-  plugin is an **add-on** to gstack `/ship`; on its own it does nothing. The injected
-  note defers to gstack's `SKILL.md` for every step.
+- **gstack installed**, with its `/ship` skill (`~/.claude/skills/ship/SKILL.md`). The
+  injected note defers to gstack's `SKILL.md` for every step.
 - **Bun >= 1.4.2** — gstack's ship startup gate requires it.
 - **Python 3** — the hook is a `python3` script (preinstalled on macOS).
 

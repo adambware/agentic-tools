@@ -1,0 +1,11 @@
+{
+  "name": "test-review",
+  "version": "2.0.0",
+  "description": "Reviews the tests in a pull request, and writes a risk-ranked test plan for under-tested code.",
+  "author": {
+    "name": "Adam Boulware"
+  },
+  "homepage": "https://github.com/adambware/agentic-tools",
+  "repository": "https://github.com/adambware/agentic-tools",
+  "license": "MIT"
+}

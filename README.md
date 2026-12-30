@@ -1,6 +1,13 @@
 # agentic-tools
 
-Claude Code plugins that take a second look at an agent's work: its plans, its code and its tests.
+Claude Code plugins that take a second look at an agent's work: its plans, its code and its tests. Start with `test-review` or `second-opinion`.
+
+Here is part of what `test-review` says about [a real bug fix](https://github.com/fairbearlab/descry/pull/53), after running its new tests on the code before and after the fix ([full review](plugins/test-review/examples/pr-review-descry-53.md)):
+
+> **Verdict: Tests look solid**
+> The regression tests fail on the old code by showing the leaked credential and pass on head. Both sides of the new `@` rule are pinned, and only nits remain.
+>
+> **Proven** — One bug fix: `RedactURL` printed credentials from URLs that `url.Parse` misreads. On old code, all six rows for those shapes fail on the assertion about the leak. On head they pass.
 
 ## Quick Start
 
@@ -9,24 +16,22 @@ Claude Code plugins that take a second look at an agent's work: its plans, its c
 /plugin marketplace add adambware/agentic-tools
 
 # Install a plugin into your current project
-/plugin install pr-test-reviewer@agentic-tools
+/plugin install test-review@agentic-tools
 ```
 
 ## Ready to use
 
 | Plugin | What it does |
 |---|---|
-| [`pr-test-reviewer`](plugins/pr-test-reviewer/) | Reviews the tests in a pull request: grades what is there and names the few missing tests worth adding. |
-| [`test-plan-explorer`](plugins/test-plan-explorer/) | Writes a risk-ranked test plan for under-tested code before any test is written. |
+| [`test-review`](plugins/test-review/) | Reviews the tests in a pull request, and writes a risk-ranked test plan for under-tested code. |
 
-## In progress
+## Beta
 
 | Plugin | What it does |
 |---|---|
-| [`plan-critique`](plugins/plan-critique/) | Sends a finished plan to two reviewers, Claude and Codex, before you approve it. |
-| [`ab-code-review`](plugins/ab-code-review/) | Two-model review of your branch. |
+| [`second-opinion`](plugins/second-opinion/) | Sends a finished plan to two reviewers, Claude and Codex, before you approve it (off until you turn it on). `/second-opinion:code` does the same for your branch. |
 
-These two are being merged into one plugin. Known issues are being fixed as part of the merge.
+Tested with stand-in reviewers; first live run pending.
 
 ## Experiments
 

@@ -21,6 +21,14 @@ jobs:
             bash "$t"
           done
 
+  # macOS ships bash 3.2, which the second-opinion scripts must support.
+  second-opinion-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run second-opinion tests on bash 3.2
+        run: /bin/bash tests/second-opinion-test.sh
+
   validate-plugins:
     runs-on: ubuntu-latest
     steps:

@@ -7,10 +7,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **second-opinion 2.0.0:** replaces plan-critique and ab-code-review. It sends a finished plan to Claude and
+  Codex before you approve it, and `/second-opinion:code` does the same for your branch. The plugins are
+  renamed for you, but slash commands change. If second-opinion is missing after an update, run
+  `/plugin install second-opinion@agentic-tools`.
 - MIT `LICENSE` at the repo root, and author, license, homepage and repository in every plugin manifest.
 - `CONTRIBUTING.md`, with the plugin template and folder layout that used to be in the README.
 - CI: a `validate-plugins` job runs `claude plugin validate --strict` on the marketplace and every plugin,
   with a pinned CLI version. It replaces the unpinned nightshift-only step.
+- onboardme: a sample run on descry in `plugins/onboardme/examples/`, with the commit, date and model recorded.
 - CI runs on Node 24. Node 20 reached end of life in April 2026. The Node versions the plugins support are unchanged.
 - **nightshift: non-gating planted-vuln eval (T14).** FPR only sees false positives, so a
   reviewer change that starts *missing* real issues reads as an improvement. The new
@@ -29,14 +34,40 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **test-review 2.0.0** replaces `pr-test-reviewer` and `test-plan-explorer`. Existing installs move over through the
+  marketplace `renames` map; the commands are now `/test-review:pr` and `/test-review:plan`.
+  - The PR review can run a bug fix's tests on the code before and after the fix, with your consent and in temporary
+    worktrees, and reports Proven, Not proven, Inconclusive or Not run.
+  - Large PRs get a partial review that says what was skipped, instead of a refusal. Empty report sections are dropped, one
+    table decides the verdict, and the base is the PR's own base branch.
+  - The plan skill asks before overwriting `TEST_PLAN.md`, probes only in a temporary directory, and looks for open to-dos
+    and unmerged branches when ranking risk.
+  - Tooling notes added for React and for stacks with no section of their own. Two real sample outputs are in
+    `plugins/test-review/examples/`.
+- **second-opinion:** plan review is a setting, off until you turn it on. Code review covers uncommitted and
+  untracked work, falls back to `origin`'s default branch, and ends with a triage instead of telling Claude to
+  start fixing. Nothing is written inside your project any more.
 - README rewritten around what each plugin does, grouped by how ready it is. loops and nightshift are
   labelled experiments.
+- dev-doctor's README says when to use it and when to use `loops env-check`. ship-lean's README and
+  marketplace entry now open by saying it does nothing without gstack.
 - To-dos moved into `plugins/loops/TODOS.md`, `plugins/nightshift/TODOS.md` and
   `plugins/onboardme/TODOS.md`. The root `TODOS.md` is now an index.
 - `.gitignore` no longer lists the nightshift planning docs, which were tracked and public anyway.
+- **loops docs:** the README is now a short introduction with a runnable demo. The full references moved to
+  `plugins/loops/docs/env-check.md`, `zone.md` and `loop-metrics.md`, and the original plan to
+  `plugins/loops/docs/internal/`. No behaviour change.
+
+### Removed
+
+- plan-critique's manual mode (`hook.sh <file>`).
 
 ### Fixed
 
+- **second-opinion:** a leftover marker no longer lets an unrelated plan through unreviewed; a failed or empty
+  review is reported instead of passed on as a review; if both reviewers fail, you are told the plan was not
+  reviewed; diffs too large for a command line now reach the reviewers; runs no longer overwrite each other;
+  reviewers stop when the hook is cancelled; plan text is no longer written to a debug log.
 - **plan-critique 1.0.6:** the hook command is quoted, so it works when the plugin path contains a space.
 - **nightshift 3.0.1: a refuter can no longer change what gets logged.** A critical finding that the first refuter handed back as medium skipped the second check and was logged as medium. The engine now logs the finding as the reviewer proposed it, and takes only a lower `confidence` or `needs_human_verification` turned on from a refuter. A returned finding that matches nothing proposed stops the run with exit 2.
 - **nightshift 3.0.1: a finding whose `evidence` is not text no longer breaks the dashboard.** Validation now rejects it, and the dashboard and `bin/retain` skip one that is already stored.
